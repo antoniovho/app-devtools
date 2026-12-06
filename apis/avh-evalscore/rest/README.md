@@ -12,7 +12,7 @@ to consumer repositories.
 
 - Root document: `openapi-rest.yml`
 - API metadata: `metadata.yml`
-- Current version: `0.1.2`
+- Current version: `0.1.3`
 - Base path: `/v1`
 - Local server: `http://localhost:8080`
 - Authentication: Bearer JWT (`bearerAuth`)
@@ -38,6 +38,17 @@ definition and its cases, then returns `202 Accepted` while execution proceeds
 asynchronously. The resulting run retains its immutable snapshot, and each
 result attempt records the target output, score, reasoning, and optional trace.
 
+Each result attempt has a `status`:
+
+- `PASSED` / `FAILED`: the judge scored the attempt against its threshold.
+- `ERROR`: the target invocation or the judge failed. `score`, `passed` and
+  `reasoning` are `null`, and `errorCode` / `errorMessage` explain the failure.
+
+A failing attempt never fails the whole run. A run finishes `COMPLETED` once
+every attempt has been processed, and its `summary` counts `passed`, `failed`
+and `errored` attempts. `FAILED` is reserved for run-level failures, such as
+unavailable configuration or infrastructure errors.
+
 `POST /v1/evaluation-runs/{runId}/cancellations` requests cancellation only for
 runs that have not reached a terminal state.
 
@@ -50,9 +61,9 @@ npx --yes @redocly/cli@1.34.20 lint apis/avh-evalscore/rest/openapi-rest.yml
 
 npx --yes @redocly/cli@1.34.20 bundle \
   apis/avh-evalscore/rest/openapi-rest.yml \
-  --output /tmp/avh-evalscore-api-0.1.2.yml
+  --output /tmp/avh-evalscore-api-0.1.3.yml
 
-openapi-generator-cli validate -i /tmp/avh-evalscore-api-0.1.2.yml
+openapi-generator-cli validate -i /tmp/avh-evalscore-api-0.1.3.yml
 ```
 
 The bundle is a single OpenAPI YAML document with resolved references. It is not

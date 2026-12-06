@@ -10,6 +10,7 @@ get:
     - $ref: ../../components/common/components.yml#/components/parameters/Order
     - $ref: ../../components/runs/components.yml#/components/parameters/EvaluationResultSortBy
     - $ref: ../../components/runs/components.yml#/components/parameters/EvaluationResultPassedFilter
+    - $ref: ../../components/runs/components.yml#/components/parameters/EvaluationResultStatusFilter
     - $ref: ../../components/runs/components.yml#/components/parameters/EvaluationResultCaseIdFilter
     - $ref: ../../components/runs/components.yml#/components/parameters/EvaluationResultMinScoreFilter
     - $ref: ../../components/runs/components.yml#/components/parameters/EvaluationResultMaxScoreFilter

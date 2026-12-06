@@ -25,6 +25,12 @@ components:
       description: Return only passing or failing result attempts.
       schema:
         $ref: '#/components/schemas/EvaluationResultPassedFilter'
+    EvaluationResultStatusFilter:
+      name: status
+      in: query
+      description: Return only result attempts with this outcome.
+      schema:
+        $ref: '#/components/schemas/EvaluationResultStatus'
     EvaluationResultCaseIdFilter:
       name: caseId
       in: query
@@ -46,10 +52,42 @@ components:
   schemas:
     EvaluationRunStatus:
       title: EvaluationRunStatus
-      description: Lifecycle state of an asynchronous evaluation run.
+      description: >-
+        Lifecycle state of an asynchronous evaluation run. COMPLETED means every
+        attempt was processed, although some attempts may have an ERROR status.
+        FAILED is reserved for run-level failures, such as unavailable
+        configuration or infrastructure errors.
       type: string
       enum: [CREATED, RUNNING, COMPLETED, FAILED, CANCELLED]
       example: COMPLETED
+    EvaluationResultStatus:
+      title: EvaluationResultStatus
+      description: >-
+        Outcome of one result attempt. PASSED and FAILED compare the score with
+        the configured threshold. ERROR means the attempt could not be evaluated
+        because the target invocation or the judge failed.
+      type: string
+      enum: [PASSED, FAILED, ERROR]
+      example: PASSED
+    EvaluationRunSummary:
+      title: EvaluationRunSummary
+      description: Outcome counts of the result attempts persisted for a run.
+      type: object
+      additionalProperties: false
+      required: [total, passed, failed, errored]
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        passed:
+          type: integer
+          minimum: 0
+        failed:
+          type: integer
+          minimum: 0
+        errored:
+          type: integer
+          minimum: 0
     EvaluationRunSortBy:
       title: EvaluationRunSortBy
       description: Field used to order evaluation runs.
@@ -149,6 +187,8 @@ components:
         error:
           type: string
           maxLength: 5000
+        summary:
+          $ref: '#/components/schemas/EvaluationRunSummary'
         results:
           type: array
           description: Persisted result attempts available when the run is retrieved.
@@ -157,7 +197,7 @@ components:
     EvaluationResult:
       type: object
       additionalProperties: false
-      required: [id, caseId, attempt, score, passed, reasoning, createdAt]
+      required: [id, caseId, attempt, status, score, passed, reasoning, createdAt]
       properties:
         id:
           $ref: ../common/components.yml#/components/schemas/UUID
@@ -166,17 +206,38 @@ components:
         attempt:
           type: integer
           minimum: 1
+        status:
+          $ref: '#/components/schemas/EvaluationResultStatus'
         output:
           type: string
           maxLength: 50000
           nullable: true
         score:
-          $ref: '#/components/schemas/EvaluationResultScore'
+          description: Normalized score, or null when the attempt has an ERROR status.
+          type: number
+          minimum: 0
+          maximum: 1
+          nullable: true
         passed:
-          $ref: '#/components/schemas/EvaluationResultPassedFilter'
+          description: Whether the attempt passed its threshold, or null for ERROR attempts.
+          type: boolean
+          nullable: true
         reasoning:
+          description: Judge reasoning, or null when the attempt has an ERROR status.
           type: string
           maxLength: 50000
+          nullable: true
+        errorCode:
+          description: Machine-readable failure code for ERROR attempts.
+          type: string
+          maxLength: 100
+          nullable: true
+          example: TARGET_INVOCATION_ERROR
+        errorMessage:
+          description: Safe, truncated failure explanation for ERROR attempts.
+          type: string
+          maxLength: 5000
+          nullable: true
         trace:
           $ref: '#/components/schemas/EvaluationTrace'
         judgeTrace:

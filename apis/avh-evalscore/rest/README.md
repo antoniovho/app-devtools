@@ -12,7 +12,7 @@ to consumer repositories.
 
 - Root document: `openapi-rest.yml`
 - API metadata: `metadata.yml`
-- Current version: `0.1.3`
+- Current version: `0.1.4`
 - Base path: `/v1`
 - Local server: `http://localhost:8080`
 - Authentication: Bearer JWT (`bearerAuth`)
@@ -49,6 +49,13 @@ every attempt has been processed, and its `summary` counts `passed`, `failed`
 and `errored` attempts. `FAILED` is reserved for run-level failures, such as
 unavailable configuration or infrastructure errors.
 
+Traces and outputs are persisted in full, bounded only by a service-side
+storage safety limit. Run and result listings return previews of at most
+5,000 characters for each trace step `input`/`output` and for the result
+`output`, flagging shortened content with `truncated` / `outputTruncated`.
+`GET /v1/evaluation-runs/{runId}/results/{resultId}/trace` returns the complete
+output, target trace, and judge trace of one attempt.
+
 `POST /v1/evaluation-runs/{runId}/cancellations` requests cancellation only for
 runs that have not reached a terminal state.
 
@@ -61,9 +68,9 @@ npx --yes @redocly/cli@1.34.20 lint apis/avh-evalscore/rest/openapi-rest.yml
 
 npx --yes @redocly/cli@1.34.20 bundle \
   apis/avh-evalscore/rest/openapi-rest.yml \
-  --output /tmp/avh-evalscore-api-0.1.3.yml
+  --output /tmp/avh-evalscore-api-0.1.4.yml
 
-openapi-generator-cli validate -i /tmp/avh-evalscore-api-0.1.3.yml
+openapi-generator-cli validate -i /tmp/avh-evalscore-api-0.1.4.yml
 ```
 
 The bundle is a single OpenAPI YAML document with resolved references. It is not

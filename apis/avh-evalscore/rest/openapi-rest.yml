@@ -3,7 +3,7 @@ openapi: 3.0.3
 info:
   title: AVH Evalscore
   description: API for authoring and executing reproducible LLM evaluations.
-  version: 0.1.3
+  version: 0.1.4
   contact:
     name: Antonio Velasco Horcajada
     email: avelasco.horcajada@knowmadmood.com
@@ -32,6 +32,8 @@ paths:
     $ref: v1/services/runs/evaluation-run-detail.yml
   /v1/evaluation-runs/{runId}/results:
     $ref: v1/services/runs/evaluation-run-results.yml
+  /v1/evaluation-runs/{runId}/results/{resultId}/trace:
+    $ref: v1/services/runs/evaluation-run-result-trace.yml
   /v1/evaluation-runs/{runId}/cancellations:
     $ref: v1/services/runs/evaluation-run-cancellations.yml
 components:

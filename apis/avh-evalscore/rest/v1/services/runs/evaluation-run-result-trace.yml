@@ -1,0 +1,25 @@
+get:
+  operationId: getEvaluationRunResultTrace
+  tags: [Evaluation Runs]
+  summary: Get the complete trace of a result attempt
+  description: >-
+    Returns the complete persisted output, target trace, and judge trace of one
+    result attempt. Listings only return previews of this content.
+  parameters:
+    - $ref: ../../components/common/components.yml#/components/parameters/RunId
+    - $ref: ../../components/common/components.yml#/components/parameters/ResultId
+  responses:
+    '200':
+      description: Complete result trace
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/runs/components.yml#/components/schemas/EvaluationResultTrace
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500

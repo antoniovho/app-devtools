@@ -21,6 +21,13 @@ components:
       description: UUID of the evaluation run.
       schema:
         $ref: '#/components/schemas/UUID'
+    ResultId:
+      name: resultId
+      in: path
+      required: true
+      description: UUID of the evaluation result attempt.
+      schema:
+        $ref: '#/components/schemas/UUID'
     Offset:
       name: offset
       in: query

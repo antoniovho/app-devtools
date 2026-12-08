@@ -125,13 +125,23 @@ components:
           minLength: 1
           maxLength: 255
         input:
+          description: >-
+            Step input. Listings return a preview of at most 5,000 characters;
+            the trace endpoint returns the complete persisted value.
           type: string
-          maxLength: 50000
           nullable: true
         output:
+          description: >-
+            Step output. Listings return a preview of at most 5,000 characters;
+            the trace endpoint returns the complete persisted value.
           type: string
-          maxLength: 50000
           nullable: true
+        truncated:
+          description: >-
+            Whether input or output was shortened, either as a listing preview
+            or by the service storage safety limit.
+          type: boolean
+          default: false
         startedAt:
           type: string
           format: date-time
@@ -159,7 +169,6 @@ components:
       properties:
         output:
           type: string
-          maxLength: 50000
         trace:
           $ref: '#/components/schemas/EvaluationTrace'
     EvaluationRun:
@@ -209,9 +218,17 @@ components:
         status:
           $ref: '#/components/schemas/EvaluationResultStatus'
         output:
+          description: >-
+            Target output. Listings return a preview of at most 5,000
+            characters; the trace endpoint returns the complete persisted value.
           type: string
-          maxLength: 50000
           nullable: true
+        outputTruncated:
+          description: >-
+            Whether output was shortened, either as a listing preview or by the
+            service storage safety limit.
+          type: boolean
+          default: false
         score:
           description: Normalized score, or null when the attempt has an ERROR status.
           type: number
@@ -248,6 +265,25 @@ components:
         createdAt:
           type: string
           format: date-time
+    EvaluationResultTrace:
+      title: EvaluationResultTrace
+      description: Complete persisted execution evidence of one result attempt.
+      type: object
+      additionalProperties: false
+      required: [resultId, outputTruncated]
+      properties:
+        resultId:
+          $ref: ../common/components.yml#/components/schemas/UUID
+        output:
+          type: string
+          nullable: true
+        outputTruncated:
+          description: Whether output was shortened by the service storage safety limit.
+          type: boolean
+        trace:
+          $ref: '#/components/schemas/EvaluationTrace'
+        judgeTrace:
+          $ref: '#/components/schemas/EvaluationTrace'
     TrajectoryCheck:
       type: object
       additionalProperties: false

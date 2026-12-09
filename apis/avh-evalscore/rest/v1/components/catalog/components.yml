@@ -8,7 +8,7 @@ components:
       description: Kind of target profile.
       schema:
         $ref: ../evaluations/components.yml#/components/schemas/TargetKind
-    TargetKindFilter:
+    TargetProfileKindFilter:
       name: kind
       in: query
       description: Return only target profiles of this kind.

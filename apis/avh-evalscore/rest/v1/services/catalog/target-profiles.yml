@@ -6,7 +6,7 @@ get:
     Returns the target profiles configured in the service environment and
     whether they require a model. It does not contact any provider.
   parameters:
-    - $ref: ../../components/catalog/components.yml#/components/parameters/TargetKindFilter
+    - $ref: ../../components/catalog/components.yml#/components/parameters/TargetProfileKindFilter
   responses:
     '200':
       description: List target profiles

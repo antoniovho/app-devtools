@@ -1,0 +1,156 @@
+---
+components:
+  parameters:
+    TargetKindPath:
+      name: targetKind
+      in: path
+      required: true
+      description: Kind of target profile.
+      schema:
+        $ref: ../evaluations/components.yml#/components/schemas/TargetKind
+    TargetProfileKindFilter:
+      name: kind
+      in: query
+      description: Return only target profiles of this kind.
+      schema:
+        $ref: ../evaluations/components.yml#/components/schemas/TargetKind
+  schemas:
+    MetricFamily:
+      title: MetricFamily
+      description: Group of quality questions a metric answers.
+      type: string
+      enum: [RESPONSE, SAFETY]
+    MetricDefinition:
+      title: MetricDefinition
+      description: A metric that an evaluator can apply.
+      type: object
+      additionalProperties: false
+      required: [kind, name, family, description, requiresCriteria, requiresExpectedOutput]
+      properties:
+        kind:
+          $ref: ../evaluations/components.yml#/components/schemas/MetricKind
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        family:
+          $ref: '#/components/schemas/MetricFamily'
+        description:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        requiresCriteria:
+          description: Whether the evaluator must define criteria for this metric.
+          type: boolean
+        requiresExpectedOutput:
+          description: Whether evaluation cases must define an expected output.
+          type: boolean
+    MetricCatalog:
+      title: MetricCatalog
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/MetricDefinition'
+    JudgeProvider:
+      title: JudgeProvider
+      description: Provider used to build the LLM-as-a-judge model of a judge profile.
+      type: string
+      enum: [LITELLM, OPENAI, AZURE_OPENAI, OLLAMA]
+    JudgeProfile:
+      title: JudgeProfile
+      description: A judge profile configured in the service environment, without secrets.
+      type: object
+      additionalProperties: false
+      required: [name, provider]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        provider:
+          $ref: '#/components/schemas/JudgeProvider'
+    JudgeProfileCatalog:
+      title: JudgeProfileCatalog
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/JudgeProfile'
+    TargetProfile:
+      title: TargetProfile
+      description: A target profile configured in the service environment, without secrets.
+      type: object
+      additionalProperties: false
+      required: [name, kind, modelSelection]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        kind:
+          $ref: ../evaluations/components.yml#/components/schemas/TargetKind
+        modelSelection:
+          description: Whether targets using this profile must select a model.
+          type: boolean
+    TargetProfileCatalog:
+      title: TargetProfileCatalog
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/TargetProfile'
+    ModelAvailabilityStatus:
+      title: ModelAvailabilityStatus
+      description: >-
+        AVAILABLE when the provider answered with its model catalogue,
+        UNAVAILABLE when it could not be reached or rejected the request, and
+        UNKNOWN when the profile cannot expose a catalogue (for example HTTP
+        targets).
+      type: string
+      enum: [AVAILABLE, UNAVAILABLE, UNKNOWN]
+    ModelDescriptor:
+      title: ModelDescriptor
+      type: object
+      additionalProperties: false
+      required: [id]
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 255
+    ProfileModels:
+      title: ProfileModels
+      description: Models visible to one profile, read live from its provider.
+      type: object
+      additionalProperties: false
+      required: [profile, status, models]
+      properties:
+        profile:
+          type: string
+          minLength: 1
+          maxLength: 100
+        status:
+          $ref: '#/components/schemas/ModelAvailabilityStatus'
+        detail:
+          description: Safe explanation when the catalogue is unavailable or unknown.
+          type: string
+          maxLength: 1000
+          nullable: true
+        models:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/ModelDescriptor'

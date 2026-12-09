@@ -3,8 +3,10 @@ api:
   tags:
     - evaluations
     - evaluation-runs
+    - catalog
+    - health
   status: experimental
-  version: 0.1.4
+  version: 0.2.0
   type: application
   visibility: PUBLIC
   definition: openapi-rest.yml

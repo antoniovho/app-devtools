@@ -1,0 +1,33 @@
+---
+components:
+  schemas:
+    HealthStatus:
+      title: HealthStatus
+      type: string
+      enum: [UP, DOWN]
+    HealthCheck:
+      title: HealthCheck
+      type: object
+      additionalProperties: false
+      required: [name, status]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: database
+        status:
+          $ref: '#/components/schemas/HealthStatus'
+    Health:
+      title: Health
+      type: object
+      additionalProperties: false
+      required: [status, checks]
+      properties:
+        status:
+          $ref: '#/components/schemas/HealthStatus'
+        checks:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/HealthCheck'

@@ -6,6 +6,14 @@ components:
     TargetKind:
       type: string
       enum: [LITELLM, HTTP, AILLM_RUNTIME]
+    MetricKind:
+      title: MetricKind
+      description: >-
+        The DeepEval metric to apply. G_EVAL requires criteria; the other
+        metrics use their built-in rubric. GET /v1/catalog/metrics describes
+        every supported metric.
+      type: string
+      enum: [G_EVAL, ANSWER_RELEVANCY, TOXICITY]
     EvaluationSortBy:
       title: EvaluationSortBy
       description: Field used to order evaluation suites.
@@ -131,6 +139,9 @@ components:
       required: [profile, model, metric, threshold]
       properties:
         profile:
+          description: >-
+            Name of a judge profile configured in the service environment. The
+            profile defines the judge provider (see GET /v1/catalog/judge-profiles).
           type: string
           minLength: 1
           maxLength: 100
@@ -138,11 +149,14 @@ components:
           type: string
           minLength: 1
           maxLength: 255
-          description: LiteLLM provider/model identifier used by DeepEval, for example openai/gpt-4.1-mini.
+          description: >-
+            Judge model identifier as understood by the provider of the judge
+            profile, for example openai/gpt-4.1-mini for a LITELLM profile or
+            gpt-4.1-mini for an OPENAI profile. GET
+            /v1/catalog/judge-profiles/{profileName}/models lists the visible
+            models.
         metric:
-          type: string
-          description: The DeepEval metric to apply. G_EVAL requires criteria; the other metrics use their built-in rubric.
-          enum: [G_EVAL, ANSWER_RELEVANCY, TOXICITY]
+          $ref: '#/components/schemas/MetricKind'
         criteria:
           type: string
           minLength: 1

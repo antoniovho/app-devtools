@@ -1,0 +1,25 @@
+get:
+  operationId: listJudgeProfileModels
+  tags: [Catalog]
+  summary: List judge profile models
+  description: >-
+    Reads the model catalogue visible to one judge profile live from its
+    provider. An unreachable provider returns status UNAVAILABLE with a safe
+    detail instead of an error.
+  parameters:
+    - $ref: ../../components/common/components.yml#/components/parameters/ProfileName
+  responses:
+    '200':
+      description: List judge profile models
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/catalog/components.yml#/components/schemas/ProfileModels
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500

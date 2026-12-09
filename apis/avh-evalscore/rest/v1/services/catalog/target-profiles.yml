@@ -1,0 +1,22 @@
+get:
+  operationId: listTargetProfiles
+  tags: [Catalog]
+  summary: List target profiles
+  description: >-
+    Returns the target profiles configured in the service environment and
+    whether they require a model. It does not contact any provider.
+  parameters:
+    - $ref: ../../components/catalog/components.yml#/components/parameters/TargetKindFilter
+  responses:
+    '200':
+      description: List target profiles
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/catalog/components.yml#/components/schemas/TargetProfileCatalog
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500

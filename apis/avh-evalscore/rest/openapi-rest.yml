@@ -3,7 +3,7 @@ openapi: 3.0.3
 info:
   title: AVH Evalscore
   description: API for authoring and executing reproducible LLM evaluations.
-  version: 0.1.4
+  version: 0.2.0
   contact:
     name: Antonio Velasco Horcajada
     email: avelasco.horcajada@knowmadmood.com
@@ -15,6 +15,10 @@ tags:
     description: Evaluation suite and case authoring.
   - name: Evaluation Runs
     description: Asynchronous evaluation execution and immutable results.
+  - name: Catalog
+    description: Supported metrics and configured judge and target profiles.
+  - name: Health
+    description: Unauthenticated liveness and readiness probes.
 paths:
   /v1/evaluations:
     $ref: v1/services/evaluations/evaluations.yml
@@ -36,6 +40,20 @@ paths:
     $ref: v1/services/runs/evaluation-run-result-trace.yml
   /v1/evaluation-runs/{runId}/cancellations:
     $ref: v1/services/runs/evaluation-run-cancellations.yml
+  /v1/catalog/metrics:
+    $ref: v1/services/catalog/metrics.yml
+  /v1/catalog/judge-profiles:
+    $ref: v1/services/catalog/judge-profiles.yml
+  /v1/catalog/judge-profiles/{profileName}/models:
+    $ref: v1/services/catalog/judge-profile-models.yml
+  /v1/catalog/target-profiles:
+    $ref: v1/services/catalog/target-profiles.yml
+  /v1/catalog/target-profiles/{targetKind}/{profileName}/models:
+    $ref: v1/services/catalog/target-profile-models.yml
+  /health/live:
+    $ref: v1/services/health/live.yml
+  /health/ready:
+    $ref: v1/services/health/ready.yml
 components:
   securitySchemes:
     bearerAuth:

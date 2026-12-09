@@ -12,7 +12,7 @@ to consumer repositories.
 
 - Root document: `openapi-rest.yml`
 - API metadata: `metadata.yml`
-- Current version: `0.1.4`
+- Current version: `0.2.0`
 - Base path: `/v1`
 - Local server: `http://localhost:8080`
 - Authentication: Bearer JWT (`bearerAuth`)
@@ -26,8 +26,10 @@ contract before distributing it or passing it to code generators.
 | --------------- | ------------------------------------------------------------- |
 | Evaluations     | Evaluation definitions and single-turn, multi-turn, and trajectory cases. |
 | Evaluation Runs | Asynchronous runs, immutable result attempts, and cancellation requests. |
+| Catalog         | Supported metrics and configured judge and target profiles with their live model catalogues. |
+| Health          | Unauthenticated liveness and readiness probes. |
 
-All operations are secured by the global Bearer JWT requirement. Error responses
+All operations except the health probes are secured by the global Bearer JWT requirement. Error responses
 use `application/problem+json` and the shared RFC 9457 Problem Details schema
 from `apis/commons/rest/v1/components/errors.yml`.
 
@@ -56,6 +58,31 @@ storage safety limit. Run and result listings return previews of at most
 `GET /v1/evaluation-runs/{runId}/results/{resultId}/trace` returns the complete
 output, target trace, and judge trace of one attempt.
 
+Trace steps may carry `id`/`parentId` (hierarchy), `status`/`error`,
+`usage` (prompt, completion, total and cached tokens), `costUsd`, `ttftMs` and
+`toolCalls`. HTTP targets can report the same fields in their response
+envelope. Each result exposes `usage.target` and `usage.judge` totals computed
+from its traces; `costUsd` sums reported costs and is `null` when none is
+reported.
+
+## Catalog and Judge Profiles
+
+`GET /v1/catalog/metrics` describes the metrics an evaluator can apply.
+Judge and target profiles are configured in the service environment and never
+expose secrets: `GET /v1/catalog/judge-profiles` returns each judge profile and
+its provider (`LITELLM`, `OPENAI`, `AZURE_OPENAI` or `OLLAMA`), and
+`GET /v1/catalog/target-profiles` returns target profiles by kind. The
+`.../{profileName}/models` operations read the model catalogue live from the
+provider; an unreachable provider yields status `UNAVAILABLE` with a safe
+detail, and HTTP targets yield `UNKNOWN`. `evaluator.profile` references a
+judge profile, so the judge does not depend on LiteLLM.
+
+## Health
+
+`GET /health/live` reports that the process is running. `GET /health/ready`
+checks dependencies (the database) and returns `503` when one is down. Both are
+unauthenticated.
+
 `POST /v1/evaluation-runs/{runId}/cancellations` requests cancellation only for
 runs that have not reached a terminal state.
 
@@ -68,9 +95,9 @@ npx --yes @redocly/cli@1.34.20 lint apis/avh-evalscore/rest/openapi-rest.yml
 
 npx --yes @redocly/cli@1.34.20 bundle \
   apis/avh-evalscore/rest/openapi-rest.yml \
-  --output /tmp/avh-evalscore-api-0.1.4.yml
+  --output /tmp/avh-evalscore-api-0.2.0.yml
 
-openapi-generator-cli validate -i /tmp/avh-evalscore-api-0.1.4.yml
+openapi-generator-cli validate -i /tmp/avh-evalscore-api-0.2.0.yml
 ```
 
 The bundle is a single OpenAPI YAML document with resolved references. It is not

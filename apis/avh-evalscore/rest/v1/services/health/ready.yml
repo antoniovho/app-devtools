@@ -1,0 +1,22 @@
+get:
+  operationId: getReadiness
+  tags: [Health]
+  summary: Readiness probe
+  description: >-
+    Reports whether the service can serve requests. It checks the database
+    and returns 503 when a dependency is down. Check details never include
+    connection data or secrets.
+  security: []
+  responses:
+    '200':
+      description: The service is ready
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/health/components.yml#/components/schemas/Health
+    '503':
+      description: A dependency is down
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/health/components.yml#/components/schemas/Health

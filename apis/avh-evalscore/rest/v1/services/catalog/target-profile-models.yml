@@ -1,0 +1,26 @@
+get:
+  operationId: listTargetProfileModels
+  tags: [Catalog]
+  summary: List target profile models
+  description: >-
+    Reads the model catalogue visible to one target profile live from its
+    provider. HTTP target profiles return status UNKNOWN because their
+    generic contract cannot expose a catalogue.
+  parameters:
+    - $ref: ../../components/catalog/components.yml#/components/parameters/TargetKindPath
+    - $ref: ../../components/common/components.yml#/components/parameters/ProfileName
+  responses:
+    '200':
+      description: List target profile models
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/catalog/components.yml#/components/schemas/ProfileModels
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500

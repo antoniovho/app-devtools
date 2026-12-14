@@ -1,0 +1,13 @@
+get:
+  operationId: getLiveness
+  tags: [Health]
+  summary: Liveness probe
+  description: Reports that the process is running. It does not check dependencies.
+  security: []
+  responses:
+    '200':
+      description: The process is running
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/health/components.yml#/components/schemas/Health

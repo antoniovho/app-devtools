@@ -1,0 +1,18 @@
+get:
+  operationId: listJudgeProfiles
+  tags: [Catalog]
+  summary: List judge profiles
+  description: >-
+    Returns the judge profiles configured in the service environment and their
+    provider. It does not contact any provider.
+  responses:
+    '200':
+      description: List judge profiles
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/catalog/components.yml#/components/schemas/JudgeProfileCatalog
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500

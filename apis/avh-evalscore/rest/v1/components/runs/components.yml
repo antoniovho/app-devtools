@@ -112,11 +112,72 @@ components:
       type: number
       minimum: 0
       maximum: 1
+    TraceStepStatus:
+      title: TraceStepStatus
+      description: Whether the step succeeded or failed.
+      type: string
+      enum: [OK, ERROR]
+      default: OK
+    TokenUsage:
+      title: TokenUsage
+      description: Tokens consumed by one model call.
+      type: object
+      additionalProperties: false
+      required: [promptTokens, completionTokens, totalTokens]
+      properties:
+        promptTokens:
+          type: integer
+          minimum: 0
+        completionTokens:
+          type: integer
+          minimum: 0
+        totalTokens:
+          type: integer
+          minimum: 0
+        cachedTokens:
+          description: Prompt tokens served from the provider cache, when reported.
+          type: integer
+          minimum: 0
+          default: 0
+    ToolCall:
+      title: ToolCall
+      description: A tool invocation requested by a model step.
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 255
+          nullable: true
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        arguments:
+          description: >-
+            JSON-encoded arguments. Listings return a preview of at most 5,000
+            characters; the trace endpoint returns the complete value.
+          type: string
+          nullable: true
     TraceStep:
       type: object
       additionalProperties: false
       required: [kind, input, output, startedAt, finishedAt]
       properties:
+        id:
+          description: Identifier of the step, unique within its trace.
+          type: string
+          minLength: 1
+          maxLength: 100
+          nullable: true
+        parentId:
+          description: Identifier of the enclosing step (for example the agent step of a tool call).
+          type: string
+          minLength: 1
+          maxLength: 100
+          nullable: true
         kind:
           $ref: ../common/components.yml#/components/schemas/TraceStepKind
         name:
@@ -138,10 +199,34 @@ components:
           nullable: true
         truncated:
           description: >-
-            Whether input or output was shortened, either as a listing preview
-            or by the service storage safety limit.
+            Whether input, output or tool call arguments were shortened, either
+            as a listing preview or by the service storage safety limit.
           type: boolean
           default: false
+        status:
+          $ref: '#/components/schemas/TraceStepStatus'
+        error:
+          description: Safe failure explanation when status is ERROR.
+          type: string
+          maxLength: 5000
+          nullable: true
+        usage:
+          $ref: '#/components/schemas/TokenUsage'
+        costUsd:
+          description: Cost of the step in US dollars, when known.
+          type: number
+          minimum: 0
+          nullable: true
+        ttftMs:
+          description: Time to first token in milliseconds, when reported by the target.
+          type: integer
+          minimum: 0
+          nullable: true
+        toolCalls:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/ToolCall'
         startedAt:
           type: string
           format: date-time
@@ -262,9 +347,50 @@ components:
           $ref: '#/components/schemas/EvaluationTrace'
         trajectory:
           $ref: '#/components/schemas/TrajectoryCheck'
+        usage:
+          $ref: '#/components/schemas/ResultUsage'
         createdAt:
           type: string
           format: date-time
+    UsageTotals:
+      title: UsageTotals
+      description: >-
+        Totals over the MODEL steps of one trace. costUsd sums the costs
+        reported by the steps and is null when no step reports a cost.
+      type: object
+      additionalProperties: false
+      required: [modelCalls, promptTokens, completionTokens, totalTokens, cachedTokens]
+      properties:
+        modelCalls:
+          type: integer
+          minimum: 0
+        promptTokens:
+          type: integer
+          minimum: 0
+        completionTokens:
+          type: integer
+          minimum: 0
+        totalTokens:
+          type: integer
+          minimum: 0
+        cachedTokens:
+          type: integer
+          minimum: 0
+        costUsd:
+          type: number
+          minimum: 0
+          nullable: true
+    ResultUsage:
+      title: ResultUsage
+      description: Usage of the target invocation and of the judge for one attempt.
+      type: object
+      additionalProperties: false
+      required: [target, judge]
+      properties:
+        target:
+          $ref: '#/components/schemas/UsageTotals'
+        judge:
+          $ref: '#/components/schemas/UsageTotals'
     EvaluationResultTrace:
       title: EvaluationResultTrace
       description: Complete persisted execution evidence of one result attempt.

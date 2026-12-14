@@ -1,0 +1,9 @@
+# This file instructs Redocly's linter to ignore the rules contained for specific parts of your API.
+# See https://redocly.com/docs/cli/ for more information.
+# Unauthenticated health probes have no meaningful 4xx responses.
+apis/avh-evalscore/rest/v1/services/health/live.yml:
+  operation-4xx-response:
+    - '#/get/responses'
+apis/avh-evalscore/rest/v1/services/health/ready.yml:
+  operation-4xx-response:
+    - '#/get/responses'

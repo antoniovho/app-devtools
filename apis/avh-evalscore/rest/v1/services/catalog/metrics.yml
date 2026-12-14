@@ -1,0 +1,18 @@
+get:
+  operationId: listCatalogMetrics
+  tags: [Catalog]
+  summary: List supported metrics
+  description: >-
+    Returns every metric an evaluator can apply, with its family, description
+    and authoring requirements.
+  responses:
+    '200':
+      description: List supported metrics
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/catalog/components.yml#/components/schemas/MetricCatalog
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500

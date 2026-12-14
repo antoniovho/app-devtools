@@ -28,6 +28,15 @@ components:
       description: UUID of the evaluation result attempt.
       schema:
         $ref: '#/components/schemas/UUID'
+    ProfileName:
+      name: profileName
+      in: path
+      required: true
+      description: Name of a provider profile configured in the service environment.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 100
     Offset:
       name: offset
       in: query

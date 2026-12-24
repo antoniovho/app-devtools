@@ -6,14 +6,59 @@ components:
     TargetKind:
       type: string
       enum: [LITELLM, HTTP, AILLM_RUNTIME]
+    JudgeProvider:
+      title: JudgeProvider
+      description: Provider used to build the LLM-as-a-judge model.
+      type: string
+      enum: [LITELLM, OPENAI, AZURE_OPENAI, OLLAMA]
+      example: OPENAI
     MetricKind:
       title: MetricKind
       description: >-
-        The DeepEval metric to apply. G_EVAL requires criteria; the other
-        metrics use their built-in rubric. GET /v1/catalog/metrics describes
-        every supported metric.
+        The metric to apply. GET /v1/catalog/metrics describes its supported
+        case kinds, required case fields, parameters, and judge requirements.
       type: string
-      enum: [G_EVAL, ANSWER_RELEVANCY, TOXICITY]
+      enum:
+        - G_EVAL
+        - ANSWER_RELEVANCY
+        - FAITHFULNESS
+        - HALLUCINATION
+        - CONTEXTUAL_PRECISION
+        - CONTEXTUAL_RECALL
+        - CONTEXTUAL_RELEVANCY
+        - SUMMARIZATION
+        - PROMPT_ALIGNMENT
+        - JSON_CORRECTNESS
+        - EXACT_MATCH
+        - PATTERN_MATCH
+        - TOXICITY
+        - BIAS
+        - PII_LEAKAGE
+        - MISUSE
+        - ROLE_VIOLATION
+        - NON_ADVICE
+        - CONVERSATIONAL_G_EVAL
+        - KNOWLEDGE_RETENTION
+        - ROLE_ADHERENCE
+        - CONVERSATION_COMPLETENESS
+        - TURN_RELEVANCY
+        - TOPIC_ADHERENCE
+      example: G_EVAL
+    EvaluationCaseField:
+      title: EvaluationCaseField
+      description: A field that may be required to evaluate a case.
+      type: string
+      enum:
+        - input
+        - messages
+        - expectedOutput
+        - trajectory
+        - variables
+        - context
+        - retrievalContext
+        - expectedTools
+        - tags
+      example: input
     EvaluationSortBy:
       title: EvaluationSortBy
       description: Field used to order evaluation suites.
@@ -73,10 +118,44 @@ components:
         role:
           type: string
           enum: [system, user, assistant, tool]
+          example: user
         content:
           type: string
           minLength: 1
           maxLength: 50000
+          example: Summarize the latest release notes.
+    EvaluationCaseVariables:
+      title: EvaluationCaseVariables
+      description: JSON values available to a target that supports case variables.
+      type: object
+      additionalProperties: true
+      example:
+        customerName: Ada
+    EvaluationCaseContext:
+      title: EvaluationCaseContext
+      description: Context passages associated with an evaluation case.
+      type: array
+      items:
+        type: string
+        example: The product supports offline operation.
+      example:
+        - The product supports offline operation.
+    ExpectedTool:
+      title: ExpectedTool
+      description: A tool expected in the target trace.
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          example: search_catalog
+        arguments:
+          description: Expected JSON arguments for the tool, when relevant.
+          type: object
+          additionalProperties: true
+          example:
+            query: winter coat
     LiteLLMTarget:
       type: object
       additionalProperties: false
@@ -133,44 +212,97 @@ components:
           LITELLM: '#/components/schemas/LiteLLMTarget'
           HTTP: '#/components/schemas/HttpTarget'
           AILLM_RUNTIME: '#/components/schemas/AillmRuntimeTarget'
-    EvaluatorConfiguration:
+    JudgeConfiguration:
+      title: JudgeConfiguration
+      description: Provider and configured profile used to create the evaluation judge.
       type: object
       additionalProperties: false
-      required: [profile, model, metric, threshold]
+      required: [provider, profile, model]
       properties:
+        provider:
+          $ref: '#/components/schemas/JudgeProvider'
         profile:
           description: >-
-            Name of a judge profile configured in the service environment. The
-            profile defines the judge provider (see GET /v1/catalog/judge-profiles).
+            Name of the judge profile configured in the service environment.
           type: string
           minLength: 1
           maxLength: 100
+          example: evaluation-judge
         model:
           type: string
           minLength: 1
           maxLength: 255
           description: >-
             Judge model identifier as understood by the provider of the judge
-            profile, for example openai/gpt-4.1-mini for a LITELLM profile or
-            gpt-4.1-mini for an OPENAI profile. GET
-            /v1/catalog/judge-profiles/{profileName}/models lists the visible
-            models.
-        metric:
-          $ref: '#/components/schemas/MetricKind'
-        criteria:
+            profile. GET /v1/catalog/judge-profiles/{profileName}/models lists
+            the models visible to that profile.
+          example: gpt-4.1-mini
+    MetricConfiguration:
+      title: MetricConfiguration
+      description: One metric in a scorecard. Its identifier is unique within that scorecard.
+      type: object
+      additionalProperties: false
+      required: [id, kind, threshold, weight, params]
+      properties:
+        id:
           type: string
-          minLength: 1
-          maxLength: 10000
-          nullable: true
-          description: Required only for the G_EVAL metric.
+          description: Identifier used to distinguish this metric from other scorecard metrics.
+          example: answer-relevancy
+        kind:
+          $ref: '#/components/schemas/MetricKind'
         threshold:
           type: number
           minimum: 0
           maximum: 1
+          example: 0.7
+        weight:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+          description: Positive weight used to calculate the informational aggregate score.
+          example: 1
+        params:
+          description: Metric-specific parameters described by the metric catalog.
+          type: object
+          additionalProperties: true
+          example: {}
+    Scorecard:
+      title: Scorecard
+      description: Judge configuration and 1 to 100 metrics applied to each evaluation case.
+      type: object
+      additionalProperties: false
+      required: [judge, metrics]
+      example:
+        judge:
+          provider: OPENAI
+          profile: evaluation-judge
+          model: gpt-4.1-mini
+        metrics:
+          - id: answer-relevancy
+            kind: ANSWER_RELEVANCY
+            threshold: 0.7
+            weight: 1
+            params: {}
+      properties:
+        judge:
+          $ref: '#/components/schemas/JudgeConfiguration'
+        metrics:
+          description: Metrics in execution order; identifiers must be unique within the scorecard.
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/MetricConfiguration'
+          example:
+            - id: answer-relevancy
+              kind: ANSWER_RELEVANCY
+              threshold: 0.7
+              weight: 1
+              params: {}
     Evaluation:
       type: object
       additionalProperties: false
-      required: [id, name, target, evaluator, repetitions, concurrency, createdAt, updatedAt]
+      required: [id, name, target, scorecard, repetitions, concurrency, createdAt, updatedAt]
       properties:
         id:
           $ref: ../common/components.yml#/components/schemas/UUID
@@ -184,8 +316,8 @@ components:
           nullable: true
         target:
           $ref: '#/components/schemas/TargetConfiguration'
-        evaluator:
-          $ref: '#/components/schemas/EvaluatorConfiguration'
+        scorecard:
+          $ref: '#/components/schemas/Scorecard'
         repetitions:
           type: integer
           minimum: 1
@@ -203,7 +335,7 @@ components:
     CreateEvaluationRequest:
       type: object
       additionalProperties: false
-      required: [name, target, evaluator]
+      required: [name, target, scorecard]
       properties:
         name:
           type: string
@@ -215,8 +347,8 @@ components:
           nullable: true
         target:
           $ref: '#/components/schemas/TargetConfiguration'
-        evaluator:
-          $ref: '#/components/schemas/EvaluatorConfiguration'
+        scorecard:
+          $ref: '#/components/schemas/Scorecard'
         repetitions:
           type: integer
           minimum: 1
@@ -241,8 +373,8 @@ components:
           nullable: true
         target:
           $ref: '#/components/schemas/TargetConfiguration'
-        evaluator:
-          $ref: '#/components/schemas/EvaluatorConfiguration'
+        scorecard:
+          $ref: '#/components/schemas/Scorecard'
         repetitions:
           type: integer
           minimum: 1
@@ -265,10 +397,32 @@ components:
           type: string
           minLength: 1
           maxLength: 50000
+          example: What is the return policy?
         expectedOutput:
           type: string
           maxLength: 50000
           nullable: true
+          example: Items can be returned within 30 days.
+        variables:
+          $ref: '#/components/schemas/EvaluationCaseVariables'
+        context:
+          $ref: '#/components/schemas/EvaluationCaseContext'
+        retrievalContext:
+          $ref: '#/components/schemas/EvaluationCaseContext'
+        expectedTools:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExpectedTool'
+          example:
+            - name: search_catalog
+              arguments:
+                query: winter coat
+        tags:
+          type: array
+          items:
+            type: string
+            example: regression
+          example: [regression, returns]
         createdAt:
           type: string
           format: date-time
@@ -291,10 +445,34 @@ components:
           maxItems: 100
           items:
             $ref: '#/components/schemas/Message'
+          example:
+            - role: user
+              content: What is the return policy?
         expectedOutput:
           type: string
           maxLength: 50000
           nullable: true
+          example: Items can be returned within 30 days.
+        variables:
+          $ref: '#/components/schemas/EvaluationCaseVariables'
+        context:
+          $ref: '#/components/schemas/EvaluationCaseContext'
+        retrievalContext:
+          $ref: '#/components/schemas/EvaluationCaseContext'
+        expectedTools:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExpectedTool'
+          example:
+            - name: search_catalog
+              arguments:
+                query: winter coat
+        tags:
+          type: array
+          items:
+            type: string
+            example: regression
+          example: [regression, returns]
         createdAt:
           type: string
           format: date-time
@@ -315,12 +493,34 @@ components:
           type: string
           minLength: 1
           maxLength: 50000
+          example: Find the latest delivery status.
         expectedOutput:
           type: string
           maxLength: 50000
           nullable: true
+          example: The parcel is in transit.
         trajectory:
           $ref: '#/components/schemas/TrajectoryExpectation'
+        variables:
+          $ref: '#/components/schemas/EvaluationCaseVariables'
+        context:
+          $ref: '#/components/schemas/EvaluationCaseContext'
+        retrievalContext:
+          $ref: '#/components/schemas/EvaluationCaseContext'
+        expectedTools:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExpectedTool'
+          example:
+            - name: get_delivery_status
+              arguments:
+                orderId: order-123
+        tags:
+          type: array
+          items:
+            type: string
+            example: regression
+          example: [regression, delivery]
         createdAt:
           type: string
           format: date-time
@@ -361,10 +561,32 @@ components:
           type: string
           minLength: 1
           maxLength: 50000
+          example: What is the return policy?
         expectedOutput:
           type: string
           maxLength: 50000
           nullable: true
+          example: Items can be returned within 30 days.
+        variables:
+          $ref: '#/components/schemas/EvaluationCaseVariables'
+        context:
+          $ref: '#/components/schemas/EvaluationCaseContext'
+        retrievalContext:
+          $ref: '#/components/schemas/EvaluationCaseContext'
+        expectedTools:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExpectedTool'
+          example:
+            - name: search_catalog
+              arguments:
+                query: winter coat
+        tags:
+          type: array
+          items:
+            type: string
+            example: regression
+          example: [regression, returns]
     CreateMultiTurnEvaluationCaseRequest:
       type: object
       additionalProperties: false
@@ -379,10 +601,34 @@ components:
           maxItems: 100
           items:
             $ref: '#/components/schemas/Message'
+          example:
+            - role: user
+              content: What is the return policy?
         expectedOutput:
           type: string
           maxLength: 50000
           nullable: true
+          example: Items can be returned within 30 days.
+        variables:
+          $ref: '#/components/schemas/EvaluationCaseVariables'
+        context:
+          $ref: '#/components/schemas/EvaluationCaseContext'
+        retrievalContext:
+          $ref: '#/components/schemas/EvaluationCaseContext'
+        expectedTools:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExpectedTool'
+          example:
+            - name: search_catalog
+              arguments:
+                query: winter coat
+        tags:
+          type: array
+          items:
+            type: string
+            example: regression
+          example: [regression, returns]
     CreateTrajectoryEvaluationCaseRequest:
       type: object
       additionalProperties: false
@@ -395,12 +641,85 @@ components:
           type: string
           minLength: 1
           maxLength: 50000
+          example: Find the latest delivery status.
         expectedOutput:
           type: string
           maxLength: 50000
           nullable: true
+          example: The parcel is in transit.
         trajectory:
           $ref: '#/components/schemas/TrajectoryExpectation'
+        variables:
+          $ref: '#/components/schemas/EvaluationCaseVariables'
+        context:
+          $ref: '#/components/schemas/EvaluationCaseContext'
+        retrievalContext:
+          $ref: '#/components/schemas/EvaluationCaseContext'
+        expectedTools:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExpectedTool'
+          example:
+            - name: get_delivery_status
+              arguments:
+                orderId: order-123
+        tags:
+          type: array
+          items:
+            type: string
+            example: regression
+          example: [regression, delivery]
+    EvaluationCaseImportResponse:
+      title: EvaluationCaseImportResponse
+      description: Number of cases appended by one atomic JSONL import.
+      type: object
+      additionalProperties: false
+      required: [importedCount]
+      properties:
+        importedCount:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          example: 2
+    EvaluationCaseImportProblem:
+      title: EvaluationCaseImportProblem
+      description: Problem Details with the source line numbers of invalid JSONL records.
+      allOf:
+        - $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/schemas/ErrorDetails
+        - type: object
+          additionalProperties: true
+          required: [invalidRecords]
+          properties:
+            invalidRecords:
+              type: array
+              maxItems: 1000
+              items:
+                type: object
+                additionalProperties: false
+                required: [lineNumber, detail]
+                properties:
+                  lineNumber:
+                    type: integer
+                    minimum: 1
+                    example: 2
+                  detail:
+                    type: string
+                    example: The record is missing the required input field.
+              example:
+                - lineNumber: 2
+                  detail: The record is missing the required input field.
+    EvaluationCaseImportLimitProblem:
+      title: EvaluationCaseImportLimitProblem
+      description: Problem Details for an exceeded JSONL import limit.
+      allOf:
+        - $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/schemas/ErrorDetails
+        - type: object
+          properties:
+            lineNumber:
+              description: First line beyond the maximum record count, when applicable.
+              type: integer
+              minimum: 1
+              example: 1001
     EvaluationListResponse:
       type: object
       additionalProperties: false

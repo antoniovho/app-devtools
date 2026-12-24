@@ -22,7 +22,7 @@ components:
     EvaluationResultPassedFilter:
       name: passed
       in: query
-      description: Return only passing or failing result attempts.
+      description: Return attempts where all metrics and trajectory constraints passed or failed.
       schema:
         $ref: '#/components/schemas/EvaluationResultPassedFilter'
     EvaluationResultStatusFilter:
@@ -40,13 +40,13 @@ components:
     EvaluationResultMinScoreFilter:
       name: minScore
       in: query
-      description: Inclusive lower score bound.
+      description: Inclusive lower bound for the informational weighted aggregate score.
       schema:
         $ref: '#/components/schemas/EvaluationResultScore'
     EvaluationResultMaxScoreFilter:
       name: maxScore
       in: query
-      description: Inclusive upper score bound.
+      description: Inclusive upper bound for the informational weighted aggregate score.
       schema:
         $ref: '#/components/schemas/EvaluationResultScore'
   schemas:
@@ -63,9 +63,11 @@ components:
     EvaluationResultStatus:
       title: EvaluationResultStatus
       description: >-
-        Outcome of one result attempt. PASSED and FAILED compare the score with
-        the configured threshold. ERROR means the attempt could not be evaluated
-        because the target invocation or the judge failed.
+        Outcome of one result attempt. ERROR takes precedence if the target
+        invocation or any metric could not be evaluated. Otherwise, PASSED means
+        every configured metric met its threshold and trajectory constraints
+        passed, while FAILED means at least one metric did not meet its threshold
+        or a trajectory constraint failed.
       type: string
       enum: [PASSED, FAILED, ERROR]
       example: PASSED
@@ -104,7 +106,7 @@ components:
       example: CREATED_AT
     EvaluationResultPassedFilter:
       title: EvaluationResultPassedFilter
-      description: Whether an evaluation result attempt passed its configured threshold.
+      description: Whether every metric and trajectory constraint passed for an attempt.
       type: boolean
     EvaluationResultScore:
       title: EvaluationResultScore
@@ -112,6 +114,61 @@ components:
       type: number
       minimum: 0
       maximum: 1
+      example: 0.82
+    EvaluationMetricResult:
+      title: EvaluationMetricResult
+      description: >-
+        Outcome of one configured metric for a result attempt. judgeTrace is a
+        preview when available; the result trace endpoint returns full per-metric
+        traces.
+      type: object
+      additionalProperties: false
+      required: [metricId, kind, status, score, passed, reasoning, judgeCostUsd]
+      properties:
+        metricId:
+          $ref: ../evaluations/components.yml#/components/schemas/MetricId
+        kind:
+          $ref: ../evaluations/components.yml#/components/schemas/MetricKind
+        status:
+          $ref: '#/components/schemas/EvaluationResultStatus'
+        score:
+          description: Normalized metric score, or null when this metric has an ERROR status.
+          type: number
+          minimum: 0
+          maximum: 1
+          nullable: true
+          example: 0.82
+        passed:
+          description: Whether the metric met its threshold, or null for ERROR status.
+          type: boolean
+          nullable: true
+          example: true
+        reasoning:
+          description: Judge reasoning, or null when this metric has an ERROR status.
+          type: string
+          maxLength: 50000
+          nullable: true
+          example: The answer directly addresses the return policy question.
+        judgeCostUsd:
+          description: Cost of this metric's judge calls in US dollars, or null when unknown.
+          type: number
+          minimum: 0
+          nullable: true
+          example: 0.002
+        judgeTrace:
+          $ref: '#/components/schemas/EvaluationTrace'
+        errorCode:
+          description: Machine-readable failure code for this metric when it has an ERROR status.
+          type: string
+          maxLength: 100
+          nullable: true
+          example: JUDGE_INVOCATION_ERROR
+        errorMessage:
+          description: Safe, truncated failure explanation for this metric.
+          type: string
+          maxLength: 5000
+          nullable: true
+          example: The judge provider could not complete the request.
     TraceStepStatus:
       title: TraceStepStatus
       description: Whether the step succeeded or failed.
@@ -241,6 +298,8 @@ components:
       type: object
       additionalProperties: false
       required: [steps]
+      example:
+        steps: []
       properties:
         steps:
           type: array
@@ -291,7 +350,7 @@ components:
     EvaluationResult:
       type: object
       additionalProperties: false
-      required: [id, caseId, attempt, status, score, passed, reasoning, createdAt]
+      required: [id, caseId, attempt, status, score, passed, reasoning, metricScores, createdAt]
       properties:
         id:
           $ref: ../common/components.yml#/components/schemas/UUID
@@ -315,20 +374,39 @@ components:
           type: boolean
           default: false
         score:
-          description: Normalized score, or null when the attempt has an ERROR status.
+          description: >-
+            Informational weighted aggregate score, or null when any metric in
+            the attempt has an ERROR status.
           type: number
           minimum: 0
           maximum: 1
           nullable: true
+          example: 0.79
         passed:
-          description: Whether the attempt passed its threshold, or null for ERROR attempts.
+          description: Whether every configured metric met its threshold, or null for ERROR attempts.
           type: boolean
           nullable: true
+          example: true
         reasoning:
-          description: Judge reasoning, or null when the attempt has an ERROR status.
+          description: Summary reasoning for the attempt, or null when it has an ERROR status.
           type: string
           maxLength: 50000
           nullable: true
+          example: All configured metrics met their thresholds.
+        metricScores:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/EvaluationMetricResult'
+          example:
+            - metricId: answer-relevancy
+              kind: ANSWER_RELEVANCY
+              status: PASSED
+              score: 0.82
+              passed: true
+              reasoning: The answer directly addresses the return policy question.
+              judgeCostUsd: 0.002
         errorCode:
           description: Machine-readable failure code for ERROR attempts.
           type: string
@@ -341,9 +419,6 @@ components:
           maxLength: 5000
           nullable: true
         trace:
-          $ref: '#/components/schemas/EvaluationTrace'
-        judgeTrace:
-          description: Sanitized prompt and parsed response steps produced by the LLM-as-a-judge.
           $ref: '#/components/schemas/EvaluationTrace'
         trajectory:
           $ref: '#/components/schemas/TrajectoryCheck'
@@ -382,7 +457,9 @@ components:
           nullable: true
     ResultUsage:
       title: ResultUsage
-      description: Usage of the target invocation and of the judge for one attempt.
+      description: >-
+        Usage of the target invocation and of the judge for one attempt. Judge
+        totals are zero when the scorecard has no judge.
       type: object
       additionalProperties: false
       required: [target, judge]
@@ -408,7 +485,25 @@ components:
           type: boolean
         trace:
           $ref: '#/components/schemas/EvaluationTrace'
-        judgeTrace:
+        metricTraces:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/EvaluationMetricTrace'
+          example:
+            - metricId: answer-relevancy
+              trace:
+                steps: []
+    EvaluationMetricTrace:
+      title: EvaluationMetricTrace
+      description: Complete judge trace for one scorecard metric in a result attempt.
+      type: object
+      additionalProperties: false
+      required: [metricId, trace]
+      properties:
+        metricId:
+          $ref: ../evaluations/components.yml#/components/schemas/MetricId
+        trace:
           $ref: '#/components/schemas/EvaluationTrace'
     TrajectoryCheck:
       type: object

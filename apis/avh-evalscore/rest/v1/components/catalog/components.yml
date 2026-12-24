@@ -19,13 +19,60 @@ components:
       title: MetricFamily
       description: Group of quality questions a metric answers.
       type: string
-      enum: [RESPONSE, SAFETY]
+      enum: [RESPONSE, SAFETY, CONVERSATION]
+      example: RESPONSE
+    MetricParameterType:
+      title: MetricParameterType
+      description: Data type of a metric-specific parameter.
+      type: string
+      enum: [STRING, NUMBER, BOOLEAN, OBJECT, ARRAY]
+      example: STRING
+    MetricParameterDefinition:
+      title: MetricParameterDefinition
+      description: A configuration parameter accepted by a metric.
+      type: object
+      additionalProperties: false
+      required: [name, type, isRequired, description]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: criteria
+        type:
+          $ref: '#/components/schemas/MetricParameterType'
+        isRequired:
+          type: boolean
+          example: true
+        description:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          example: Instructions describing what the judge should assess.
+    MetricCaseRequirement:
+      title: MetricCaseRequirement
+      description: Case kind and fields required to run a metric.
+      type: object
+      additionalProperties: false
+      required: [caseKind, requiredFields]
+      properties:
+        caseKind:
+          type: string
+          enum: [SINGLE_TURN, MULTI_TURN, TRAJECTORY]
+          example: SINGLE_TURN
+        requiredFields:
+          type: array
+          maxItems: 9
+          uniqueItems: true
+          items:
+            $ref: ../evaluations/components.yml#/components/schemas/EvaluationCaseField
+          example: [input]
     MetricDefinition:
       title: MetricDefinition
       description: A metric that an evaluator can apply.
       type: object
       additionalProperties: false
-      required: [kind, name, family, description, requiresCriteria, requiresExpectedOutput]
+      required: [kind, name, family, description, requiresJudge, caseRequirements, parameters]
       properties:
         kind:
           $ref: ../evaluations/components.yml#/components/schemas/MetricKind
@@ -33,18 +80,39 @@ components:
           type: string
           minLength: 1
           maxLength: 100
+          example: G-Eval
         family:
           $ref: '#/components/schemas/MetricFamily'
         description:
           type: string
           minLength: 1
           maxLength: 2000
-        requiresCriteria:
-          description: Whether the evaluator must define criteria for this metric.
+          example: Scores an output against reference criteria using an LLM judge.
+        requiresJudge:
+          description: >-
+            Whether the metric requires a configured LLM judge. A scorecard that
+            contains such a metric must define a judge.
           type: boolean
-        requiresExpectedOutput:
-          description: Whether evaluation cases must define an expected output.
-          type: boolean
+          example: true
+        caseRequirements:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/MetricCaseRequirement'
+          example:
+            - caseKind: SINGLE_TURN
+              requiredFields: [input]
+        parameters:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/MetricParameterDefinition'
+          example:
+            - name: criteria
+              type: STRING
+              isRequired: true
+              description: Instructions describing what the judge should assess.
     MetricCatalog:
       title: MetricCatalog
       type: object

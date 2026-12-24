@@ -41,9 +41,13 @@ asynchronously. The resulting run retains its immutable snapshot, and each
 result attempt records the target output, weighted aggregate score,
 per-metric scores and reasoning, and execution traces.
 
-Each evaluation definition has a `scorecard` containing a configured judge and
-one or more metrics. Every metric has its own threshold, positive weight, and
-parameters. A scorecard contains 1 to 100 metrics. The weighted aggregate score
+Each evaluation definition has a `scorecard` containing one or more metrics and
+an optional judge. The judge is required when any metric has `requiresJudge`
+in `GET /v1/catalog/metrics`; creating or updating an evaluation without it is
+rejected with `422`. Scorecards with only deterministic metrics (`EXACT_MATCH`,
+`PATTERN_MATCH`) may omit it, and their judge usage totals are zero. Every
+metric has its own threshold, positive weight, and parameters. A scorecard
+contains 1 to 100 metrics. The weighted aggregate score
 is informational; an attempt passes only when every configured metric meets
 its threshold. Trajectory constraints remain an additional required check for
 trajectory cases.
@@ -101,7 +105,7 @@ its provider (`LITELLM`, `OPENAI`, `AZURE_OPENAI` or `OLLAMA`), and
 `GET /v1/catalog/target-profiles` returns target profiles by kind. The
 `.../{profileName}/models` operations read the model catalogue live from the
 provider; an unreachable provider yields status `UNAVAILABLE` with a safe
-detail, and HTTP targets yield `UNKNOWN`. The evaluation's `scorecard.judge`
+detail, and HTTP targets yield `UNKNOWN`. When present, the evaluation's `scorecard.judge`
 selects a configured judge profile and model; the profile defines the provider,
 so the judge does not depend on LiteLLM.
 

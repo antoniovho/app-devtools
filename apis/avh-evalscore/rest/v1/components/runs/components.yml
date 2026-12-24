@@ -457,7 +457,9 @@ components:
           nullable: true
     ResultUsage:
       title: ResultUsage
-      description: Usage of the target invocation and of the judge for one attempt.
+      description: >-
+        Usage of the target invocation and of the judge for one attempt. Judge
+        totals are zero when the scorecard has no judge.
       type: object
       additionalProperties: false
       required: [target, judge]

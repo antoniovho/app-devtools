@@ -89,7 +89,9 @@ components:
           maxLength: 2000
           example: Scores an output against reference criteria using an LLM judge.
         requiresJudge:
-          description: Whether the metric requires a configured LLM judge.
+          description: >-
+            Whether the metric requires a configured LLM judge. A scorecard that
+            contains such a metric must define a judge.
           type: boolean
           example: true
         caseRequirements:

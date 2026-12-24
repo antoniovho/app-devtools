@@ -296,10 +296,14 @@ components:
           example: {}
     Scorecard:
       title: Scorecard
-      description: Judge configuration and 1 to 100 metrics applied to each evaluation case.
+      description: >-
+        Optional judge configuration and 1 to 100 metrics applied to each
+        evaluation case. The judge is required when any metric has
+        requiresJudge true in the metric catalog; otherwise the request is
+        rejected with 422. Scorecards with only deterministic metrics may omit it.
       type: object
       additionalProperties: false
-      required: [judge, metrics]
+      required: [metrics]
       example:
         judge:
           profile: evaluation-judge

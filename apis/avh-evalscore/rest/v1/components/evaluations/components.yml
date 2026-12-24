@@ -6,12 +6,6 @@ components:
     TargetKind:
       type: string
       enum: [LITELLM, HTTP, AILLM_RUNTIME]
-    JudgeProvider:
-      title: JudgeProvider
-      description: Provider used to build the LLM-as-a-judge model.
-      type: string
-      enum: [LITELLM, OPENAI, AZURE_OPENAI, OLLAMA]
-      example: OPENAI
     MetricKind:
       title: MetricKind
       description: >-
@@ -214,16 +208,15 @@ components:
           AILLM_RUNTIME: '#/components/schemas/AillmRuntimeTarget'
     JudgeConfiguration:
       title: JudgeConfiguration
-      description: Provider and configured profile used to create the evaluation judge.
+      description: Configured profile and model used to create the evaluation judge.
       type: object
       additionalProperties: false
-      required: [provider, profile, model]
+      required: [profile, model]
       properties:
-        provider:
-          $ref: '#/components/schemas/JudgeProvider'
         profile:
           description: >-
-            Name of the judge profile configured in the service environment.
+            Name of a judge profile configured in the service environment. The
+            profile defines the judge provider (see GET /v1/catalog/judge-profiles).
           type: string
           minLength: 1
           maxLength: 100
@@ -274,7 +267,6 @@ components:
       required: [judge, metrics]
       example:
         judge:
-          provider: OPENAI
           profile: evaluation-judge
           model: gpt-4.1-mini
         metrics:

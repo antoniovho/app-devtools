@@ -114,6 +114,11 @@ components:
           maxItems: 200
           items:
             $ref: '#/components/schemas/MetricDefinition'
+    JudgeProvider:
+      title: JudgeProvider
+      description: Provider used to build the LLM-as-a-judge model of a judge profile.
+      type: string
+      enum: [LITELLM, OPENAI, AZURE_OPENAI, OLLAMA]
     JudgeProfile:
       title: JudgeProfile
       description: A judge profile configured in the service environment, without secrets.
@@ -126,7 +131,7 @@ components:
           minLength: 1
           maxLength: 100
         provider:
-          $ref: ../evaluations/components.yml#/components/schemas/JudgeProvider
+          $ref: '#/components/schemas/JudgeProvider'
     JudgeProfileCatalog:
       title: JudgeProfileCatalog
       type: object

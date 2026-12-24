@@ -101,8 +101,8 @@ its provider (`LITELLM`, `OPENAI`, `AZURE_OPENAI` or `OLLAMA`), and
 `.../{profileName}/models` operations read the model catalogue live from the
 provider; an unreachable provider yields status `UNAVAILABLE` with a safe
 detail, and HTTP targets yield `UNKNOWN`. The evaluation's `scorecard.judge`
-selects a judge provider, configured profile and model, so the judge does not
-depend on LiteLLM.
+selects a configured judge profile and model; the profile defines the provider,
+so the judge does not depend on LiteLLM.
 
 ## Health
 

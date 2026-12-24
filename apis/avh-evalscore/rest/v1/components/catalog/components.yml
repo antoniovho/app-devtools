@@ -36,6 +36,8 @@ components:
       properties:
         name:
           type: string
+          minLength: 1
+          maxLength: 100
           example: criteria
         type:
           $ref: '#/components/schemas/MetricParameterType'
@@ -44,6 +46,8 @@ components:
           example: true
         description:
           type: string
+          minLength: 1
+          maxLength: 2000
           example: Instructions describing what the judge should assess.
     MetricCaseRequirement:
       title: MetricCaseRequirement
@@ -58,6 +62,8 @@ components:
           example: SINGLE_TURN
         requiredFields:
           type: array
+          maxItems: 9
+          uniqueItems: true
           items:
             $ref: ../evaluations/components.yml#/components/schemas/EvaluationCaseField
           example: [input]
@@ -89,6 +95,7 @@ components:
         caseRequirements:
           type: array
           minItems: 1
+          maxItems: 3
           items:
             $ref: '#/components/schemas/MetricCaseRequirement'
           example:
@@ -96,6 +103,7 @@ components:
               requiredFields: [input]
         parameters:
           type: array
+          maxItems: 50
           items:
             $ref: '#/components/schemas/MetricParameterDefinition'
           example:

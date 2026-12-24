@@ -7,6 +7,8 @@ get:
     with one create-request-shaped case object per line and no pagination.
     Server-generated id and timestamp fields are omitted, so the exported
     records can be imported again; a re-import creates new case identifiers.
+    Exports of more than 1,000 cases or 5 MiB must be split into several
+    documents to respect the import limits.
   parameters:
     - $ref: ../../components/common/components.yml#/components/parameters/EvaluationId
   responses:

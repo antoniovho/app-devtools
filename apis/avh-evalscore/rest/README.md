@@ -86,7 +86,8 @@ added and the Problem Details response identifies invalid line numbers.
 `GET /v1/evaluations/{evaluationId}/cases:export` returns every case as
 `application/x-ndjson`, one create-request-shaped JSON object per line. Export
 omits server-generated IDs and timestamps, so the file can be imported again;
-re-import creates new IDs. Case records can include
+re-import creates new IDs. Exports larger than the import limits must be split
+into several JSONL documents before re-importing. Case records can include
 `variables`, `context`, `retrievalContext`, `expectedTools` and `tags`; these
 fields are stored even when a target does not currently use them.
 

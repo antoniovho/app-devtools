@@ -122,6 +122,7 @@ components:
       title: EvaluationCaseVariables
       description: JSON values available to a target that supports case variables.
       type: object
+      maxProperties: 100
       additionalProperties: true
       example:
         customerName: Ada
@@ -129,8 +130,11 @@ components:
       title: EvaluationCaseContext
       description: Context passages associated with an evaluation case.
       type: array
+      maxItems: 100
       items:
         type: string
+        minLength: 1
+        maxLength: 50000
         example: The product supports offline operation.
       example:
         - The product supports offline operation.
@@ -143,6 +147,8 @@ components:
       properties:
         name:
           type: string
+          minLength: 1
+          maxLength: 255
           example: search_catalog
         arguments:
           description: Expected JSON arguments for the tool, when relevant.
@@ -150,6 +156,37 @@ components:
           additionalProperties: true
           example:
             query: winter coat
+    ExpectedTools:
+      title: ExpectedTools
+      description: Tools expected in the target trace.
+      type: array
+      maxItems: 100
+      items:
+        $ref: '#/components/schemas/ExpectedTool'
+      example:
+        - name: search_catalog
+          arguments:
+            query: winter coat
+    EvaluationCaseTags:
+      title: EvaluationCaseTags
+      description: Unique labels used to organise and filter evaluation cases.
+      type: array
+      maxItems: 50
+      uniqueItems: true
+      items:
+        type: string
+        minLength: 1
+        maxLength: 100
+        example: regression
+      example: [regression, returns]
+    MetricId:
+      title: MetricId
+      description: Identifier of a metric, unique within its scorecard.
+      type: string
+      minLength: 1
+      maxLength: 100
+      pattern: '^[A-Za-z0-9][A-Za-z0-9_.-]*$'
+      example: answer-relevancy
     LiteLLMTarget:
       type: object
       additionalProperties: false
@@ -238,9 +275,7 @@ components:
       required: [id, kind, threshold, weight, params]
       properties:
         id:
-          type: string
-          description: Identifier used to distinguish this metric from other scorecard metrics.
-          example: answer-relevancy
+          $ref: '#/components/schemas/MetricId'
         kind:
           $ref: '#/components/schemas/MetricKind'
         threshold:
@@ -402,19 +437,9 @@ components:
         retrievalContext:
           $ref: '#/components/schemas/EvaluationCaseContext'
         expectedTools:
-          type: array
-          items:
-            $ref: '#/components/schemas/ExpectedTool'
-          example:
-            - name: search_catalog
-              arguments:
-                query: winter coat
+          $ref: '#/components/schemas/ExpectedTools'
         tags:
-          type: array
-          items:
-            type: string
-            example: regression
-          example: [regression, returns]
+          $ref: '#/components/schemas/EvaluationCaseTags'
         createdAt:
           type: string
           format: date-time
@@ -452,19 +477,9 @@ components:
         retrievalContext:
           $ref: '#/components/schemas/EvaluationCaseContext'
         expectedTools:
-          type: array
-          items:
-            $ref: '#/components/schemas/ExpectedTool'
-          example:
-            - name: search_catalog
-              arguments:
-                query: winter coat
+          $ref: '#/components/schemas/ExpectedTools'
         tags:
-          type: array
-          items:
-            type: string
-            example: regression
-          example: [regression, returns]
+          $ref: '#/components/schemas/EvaluationCaseTags'
         createdAt:
           type: string
           format: date-time
@@ -500,19 +515,9 @@ components:
         retrievalContext:
           $ref: '#/components/schemas/EvaluationCaseContext'
         expectedTools:
-          type: array
-          items:
-            $ref: '#/components/schemas/ExpectedTool'
-          example:
-            - name: get_delivery_status
-              arguments:
-                orderId: order-123
+          $ref: '#/components/schemas/ExpectedTools'
         tags:
-          type: array
-          items:
-            type: string
-            example: regression
-          example: [regression, delivery]
+          $ref: '#/components/schemas/EvaluationCaseTags'
         createdAt:
           type: string
           format: date-time
@@ -566,19 +571,9 @@ components:
         retrievalContext:
           $ref: '#/components/schemas/EvaluationCaseContext'
         expectedTools:
-          type: array
-          items:
-            $ref: '#/components/schemas/ExpectedTool'
-          example:
-            - name: search_catalog
-              arguments:
-                query: winter coat
+          $ref: '#/components/schemas/ExpectedTools'
         tags:
-          type: array
-          items:
-            type: string
-            example: regression
-          example: [regression, returns]
+          $ref: '#/components/schemas/EvaluationCaseTags'
     CreateMultiTurnEvaluationCaseRequest:
       type: object
       additionalProperties: false
@@ -608,19 +603,9 @@ components:
         retrievalContext:
           $ref: '#/components/schemas/EvaluationCaseContext'
         expectedTools:
-          type: array
-          items:
-            $ref: '#/components/schemas/ExpectedTool'
-          example:
-            - name: search_catalog
-              arguments:
-                query: winter coat
+          $ref: '#/components/schemas/ExpectedTools'
         tags:
-          type: array
-          items:
-            type: string
-            example: regression
-          example: [regression, returns]
+          $ref: '#/components/schemas/EvaluationCaseTags'
     CreateTrajectoryEvaluationCaseRequest:
       type: object
       additionalProperties: false
@@ -648,19 +633,9 @@ components:
         retrievalContext:
           $ref: '#/components/schemas/EvaluationCaseContext'
         expectedTools:
-          type: array
-          items:
-            $ref: '#/components/schemas/ExpectedTool'
-          example:
-            - name: get_delivery_status
-              arguments:
-                orderId: order-123
+          $ref: '#/components/schemas/ExpectedTools'
         tags:
-          type: array
-          items:
-            type: string
-            example: regression
-          example: [regression, delivery]
+          $ref: '#/components/schemas/EvaluationCaseTags'
     EvaluationCaseImportResponse:
       title: EvaluationCaseImportResponse
       description: Number of cases appended by one atomic JSONL import.

@@ -126,9 +126,7 @@ components:
       required: [metricId, kind, status, score, passed, reasoning, judgeCostUsd]
       properties:
         metricId:
-          type: string
-          description: Identifier of the metric in the evaluation scorecard.
-          example: answer-relevancy
+          $ref: ../evaluations/components.yml#/components/schemas/MetricId
         kind:
           $ref: ../evaluations/components.yml#/components/schemas/MetricKind
         status:
@@ -502,8 +500,7 @@ components:
       required: [metricId, trace]
       properties:
         metricId:
-          type: string
-          example: answer-relevancy
+          $ref: ../evaluations/components.yml#/components/schemas/MetricId
         trace:
           $ref: '#/components/schemas/EvaluationTrace'
     TrajectoryCheck:

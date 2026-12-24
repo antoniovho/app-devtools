@@ -12,7 +12,7 @@ to consumer repositories.
 
 - Root document: `openapi-rest.yml`
 - API metadata: `metadata.yml`
-- Current version: `0.2.0`
+- Current version: `0.3.0`
 - Base path: `/v1`
 - Local server: `http://localhost:8080`
 - Authentication: Bearer JWT (`bearerAuth`)
@@ -24,7 +24,7 @@ contract before distributing it or passing it to code generators.
 
 | Area            | Resources                                                     |
 | --------------- | ------------------------------------------------------------- |
-| Evaluations     | Evaluation definitions and single-turn, multi-turn, and trajectory cases. |
+| Evaluations     | Scorecard-based evaluation definitions, single-turn, multi-turn, and trajectory cases, plus JSONL case import/export. |
 | Evaluation Runs | Asynchronous runs, immutable result attempts, and cancellation requests. |
 | Catalog         | Supported metrics and configured judge and target profiles with their live model catalogues. |
 | Health          | Unauthenticated liveness and readiness probes. |
@@ -38,13 +38,24 @@ from `apis/commons/rest/v1/components/errors.yml`.
 `POST /v1/evaluations/{evaluationId}/runs` captures the current evaluation
 definition and its cases, then returns `202 Accepted` while execution proceeds
 asynchronously. The resulting run retains its immutable snapshot, and each
-result attempt records the target output, score, reasoning, and optional trace.
+result attempt records the target output, weighted aggregate score,
+per-metric scores and reasoning, and execution traces.
 
-Each result attempt has a `status`:
+Each evaluation definition has a `scorecard` containing a configured judge and
+one or more metrics. Every metric has its own threshold, positive weight, and
+parameters. A scorecard contains 1 to 100 metrics. The weighted aggregate score
+is informational; an attempt passes only when every configured metric meets
+its threshold. Trajectory constraints remain an additional required check for
+trajectory cases.
 
-- `PASSED` / `FAILED`: the judge scored the attempt against its threshold.
-- `ERROR`: the target invocation or the judge failed. `score`, `passed` and
-  `reasoning` are `null`, and `errorCode` / `errorMessage` explain the failure.
+Each result attempt has a `status` and a `metricScores` entry for every
+configured metric:
+
+- `PASSED` / `FAILED`: every metric was evaluated; `PASSED` means all metrics
+  and trajectory constraints passed.
+- `ERROR`: the target invocation or at least one metric evaluation failed. The
+  aggregate `score` and `passed` are `null`; completed metric results, per-metric
+  judge costs and traces are retained, and the failed metric reports its error.
 
 A failing attempt never fails the whole run. A run finishes `COMPLETED` once
 every attempt has been processed, and its `summary` counts `passed`, `failed`
@@ -56,26 +67,42 @@ storage safety limit. Run and result listings return previews of at most
 5,000 characters for each trace step `input`/`output` and for the result
 `output`, flagging shortened content with `truncated` / `outputTruncated`.
 `GET /v1/evaluation-runs/{runId}/results/{resultId}/trace` returns the complete
-output, target trace, and judge trace of one attempt.
+output, target trace, and judge traces for each metric of one attempt.
 
 Trace steps may carry `id`/`parentId` (hierarchy), `status`/`error`,
 `usage` (prompt, completion, total and cached tokens), `costUsd`, `ttftMs` and
 `toolCalls`. HTTP targets can report the same fields in their response
 envelope. Each result exposes `usage.target` and `usage.judge` totals computed
-from its traces; `costUsd` sums reported costs and is `null` when none is
-reported.
+from its traces; judge totals include all metric judge traces. `costUsd` sums
+reported costs and is `null` when none is reported.
+
+## Evaluation Case JSONL
+
+`POST /v1/evaluations/{evaluationId}/cases:import` atomically appends cases from
+`application/x-ndjson`. Each non-empty line is one JSON case object. Imports are
+limited to 5 MiB and 1,000 records. If parsing or validation fails, no cases are
+added and the Problem Details response identifies invalid line numbers.
+
+`GET /v1/evaluations/{evaluationId}/cases:export` returns every case as
+`application/x-ndjson`, one create-request-shaped JSON object per line. Export
+omits server-generated IDs and timestamps, so the file can be imported again;
+re-import creates new IDs. Case records can include
+`variables`, `context`, `retrievalContext`, `expectedTools` and `tags`; these
+fields are stored even when a target does not currently use them.
 
 ## Catalog and Judge Profiles
 
-`GET /v1/catalog/metrics` describes the metrics an evaluator can apply.
+`GET /v1/catalog/metrics` describes each supported metric's family, case kinds,
+required case fields, parameters and judge requirements.
 Judge and target profiles are configured in the service environment and never
 expose secrets: `GET /v1/catalog/judge-profiles` returns each judge profile and
 its provider (`LITELLM`, `OPENAI`, `AZURE_OPENAI` or `OLLAMA`), and
 `GET /v1/catalog/target-profiles` returns target profiles by kind. The
 `.../{profileName}/models` operations read the model catalogue live from the
 provider; an unreachable provider yields status `UNAVAILABLE` with a safe
-detail, and HTTP targets yield `UNKNOWN`. `evaluator.profile` references a
-judge profile, so the judge does not depend on LiteLLM.
+detail, and HTTP targets yield `UNKNOWN`. The evaluation's `scorecard.judge`
+selects a judge provider, configured profile and model, so the judge does not
+depend on LiteLLM.
 
 ## Health
 
@@ -95,9 +122,9 @@ npx --yes @redocly/cli@1.34.20 lint apis/avh-evalscore/rest/openapi-rest.yml
 
 npx --yes @redocly/cli@1.34.20 bundle \
   apis/avh-evalscore/rest/openapi-rest.yml \
-  --output /tmp/avh-evalscore-api-0.2.0.yml
+  --output /tmp/avh-evalscore-api-0.3.0.yml
 
-openapi-generator-cli validate -i /tmp/avh-evalscore-api-0.2.0.yml
+openapi-generator-cli validate -i /tmp/avh-evalscore-api-0.3.0.yml
 ```
 
 The bundle is a single OpenAPI YAML document with resolved references. It is not

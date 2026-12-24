@@ -1,0 +1,88 @@
+post:
+  operationId: importEvaluationCases
+  tags: [Evaluations]
+  summary: Import evaluation cases
+  description: >-
+    Atomically appends cases from a JSON Lines document. The document may be at
+    most 5 MiB and contain at most 1,000 records. Each non-empty line must be
+    one case object accepted by the evaluation case create schema. If any record
+    is invalid, no cases are added and the response identifies invalid line
+    numbers.
+  parameters:
+    - $ref: ../../components/common/components.yml#/components/parameters/EvaluationId
+  requestBody:
+    required: true
+    content:
+      application/x-ndjson:
+        schema:
+          type: string
+          format: binary
+  responses:
+    '200':
+      description: All cases were imported atomically.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/evaluations/components.yml#/components/schemas/EvaluationCaseImportResponse
+          example:
+            importedCount: 2
+    '400':
+      description: The JSONL document is malformed. No cases were added.
+      content:
+        application/problem+json:
+          schema:
+            $ref: ../../components/evaluations/components.yml#/components/schemas/EvaluationCaseImportProblem
+          example:
+            type: /problems/invalid-jsonl
+            status: 400
+            title: Invalid JSONL document
+            detail: One or more lines are not valid JSON objects.
+            invalidRecords:
+              - lineNumber: 2
+                detail: The line is not valid JSON.
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '413':
+      description: >-
+        The JSONL document exceeds 5 MiB or contains more than 1,000 records.
+        For a record-count violation, detail identifies the first excess line
+        (line 1,001).
+      content:
+        application/problem+json:
+          schema:
+            $ref: ../../components/evaluations/components.yml#/components/schemas/EvaluationCaseImportLimitProblem
+          example:
+            type: /problems/payload-too-large
+            status: 413
+            title: Payload Too Large
+            detail: The JSONL document exceeds the maximum of 1,000 records at line 1,001.
+            lineNumber: 1001
+    '415':
+      description: The request Content-Type is not application/x-ndjson.
+      content:
+        application/problem+json:
+          schema:
+            $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/schemas/ErrorDetails
+          example:
+            type: /problems/unsupported-media-type
+            status: 415
+            title: Unsupported Media Type
+            detail: Use application/x-ndjson for JSONL imports.
+    '422':
+      description: One or more case records violate the case schema. No cases were added.
+      content:
+        application/problem+json:
+          schema:
+            $ref: ../../components/evaluations/components.yml#/components/schemas/EvaluationCaseImportProblem
+          example:
+            type: /problems/invalid-evaluation-case
+            status: 422
+            title: Invalid evaluation case
+            detail: One or more JSONL records are missing required fields.
+            invalidRecords:
+              - lineNumber: 2
+                detail: The record is missing the required input field.
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500

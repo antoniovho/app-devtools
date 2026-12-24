@@ -1,0 +1,30 @@
+get:
+  operationId: exportEvaluationCases
+  tags: [Evaluations]
+  summary: Export evaluation cases
+  description: >-
+    Returns all cases belonging to the evaluation as a JSON Lines document,
+    with one create-request-shaped case object per line and no pagination.
+    Server-generated id and timestamp fields are omitted, so the exported
+    records can be imported again; a re-import creates new case identifiers.
+  parameters:
+    - $ref: ../../components/common/components.yml#/components/parameters/EvaluationId
+  responses:
+    '200':
+      description: Evaluation cases in JSON Lines format.
+      content:
+        application/x-ndjson:
+          schema:
+            type: string
+            format: binary
+            description: >-
+              Each line is a CreateEvaluationCaseRequest JSON object. The
+              records omit server-generated identifiers and timestamps.
+            example: |
+              {"kind":"SINGLE_TURN","input":"What is the return policy?","expectedOutput":"Items can be returned within 30 days.","tags":["regression"]}
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500

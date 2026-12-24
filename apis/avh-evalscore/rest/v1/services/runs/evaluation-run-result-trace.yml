@@ -3,8 +3,9 @@ get:
   tags: [Evaluation Runs]
   summary: Get the complete trace of a result attempt
   description: >-
-    Returns the complete persisted output, target trace, and judge trace of one
-    result attempt. Listings only return previews of this content.
+    Returns the complete persisted output, target trace, and judge traces
+    produced for each metric of one result attempt. Listings only return
+    previews of this content.
   parameters:
     - $ref: ../../components/common/components.yml#/components/parameters/RunId
     - $ref: ../../components/common/components.yml#/components/parameters/ResultId

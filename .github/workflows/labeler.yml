@@ -1,7 +1,7 @@
 name: Label pull requests
 
 on:
-  pull_request_target:
+  pull_request:
 
 permissions:
   contents: read
@@ -9,6 +9,9 @@ permissions:
 
 jobs:
   label:
+    # GitHub issues a read-only token to workflows opened from forks.  Skip
+    # those PRs rather than failing while trying to write labels.
+    if: github.event.pull_request.head.repo.fork == false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/labeler@v7

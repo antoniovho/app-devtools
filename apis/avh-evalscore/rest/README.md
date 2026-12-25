@@ -12,7 +12,7 @@ to consumer repositories.
 
 - Root document: `openapi-rest.yml`
 - API metadata: `metadata.yml`
-- Current version: `0.3.0`
+- Current version: `0.4.0`
 - Base path: `/v1`
 - Local server: `http://localhost:8080`
 - Authentication: Bearer JWT (`bearerAuth`)
@@ -44,8 +44,8 @@ per-metric scores and reasoning, and execution traces.
 Each evaluation definition has a `scorecard` containing one or more metrics and
 an optional judge. The judge is required when any metric has `requiresJudge`
 in `GET /v1/catalog/metrics`; creating or updating an evaluation without it is
-rejected with `422`. Scorecards with only deterministic metrics (`EXACT_MATCH`,
-`PATTERN_MATCH`) may omit it, and their judge usage totals are zero. Every
+rejected with `422`. Scorecards with only deterministic metrics (for example
+`EXACT_MATCH`, `PATTERN_MATCH` or `TOOL_PERMISSION`) may omit it, and their judge usage totals are zero. Every
 metric has its own threshold, positive weight, and parameters. A scorecard
 contains 1 to 100 metrics. The weighted aggregate score
 is informational; an attempt passes only when every configured metric meets
@@ -79,6 +79,36 @@ Trace steps may carry `id`/`parentId` (hierarchy), `status`/`error`,
 envelope. Each result exposes `usage.target` and `usage.judge` totals computed
 from its traces; judge totals include all metric judge traces. `costUsd` sums
 reported costs and is `null` when none is reported.
+
+## Agent Targets and Orchestration
+
+A `LITELLM` target may define sampling `parameters` (`temperature`,
+`maxTokens`, `topP`, `seed`) and a `toolset` of simulated function tools. With
+a toolset, the target runs as an agent: every tool call is answered with the
+first configured response whose `arguments` match the call (each configured
+argument must be equal; unlisted arguments are ignored), or with
+`defaultOutput`. Unknown tools, invalid JSON arguments and calls without a
+matching response are returned to the model as errors and recorded as failed
+`TOOL` steps. The loop stops when the model replies without tool calls; if
+`maxAgentTurns` model calls (default 5) are reached while tools are still
+requested, the attempt is `ERROR` and its trace is kept. No real system is
+called, so orchestration is reproducible and has no side effects. The trace
+contains an `AGENT` step whose children are the `MODEL` and `TOOL` steps.
+
+Every attempt with a target trace exposes a deterministic `efficiency` report:
+model and tool calls, redundant tool calls (same name and arguments as an
+earlier call), detected loops (consecutive repetitions of a tool-call
+sequence), total tokens, cost, latency and TTFT.
+
+The `AGENT` metric family scores orchestration from the target trace: tool
+selection, arguments, permissions, plans, step efficiency, loops and task or
+goal completion. `TOOL_CORRECTNESS`, `TOOL_PERMISSION` and
+`AGENT_LOOP_DETECTION` are deterministic. `DECISION_QUALITY` asks the judge to
+audit every `MODEL` step that requested tools or answered; its metric result
+includes a `decisionAudit` with a verdict per step (`OPTIMAL`, `ACCEPTABLE`,
+`SUBOPTIMAL`, `WRONG`) and its score is the mean verdict value.
+`GET /v1/catalog/metrics` lists the case kinds, fields and parameters each
+metric needs.
 
 ## Evaluation Case JSONL
 
@@ -127,9 +157,9 @@ npx --yes @redocly/cli@1.34.20 lint apis/avh-evalscore/rest/openapi-rest.yml
 
 npx --yes @redocly/cli@1.34.20 bundle \
   apis/avh-evalscore/rest/openapi-rest.yml \
-  --output /tmp/avh-evalscore-api-0.3.0.yml
+  --output /tmp/avh-evalscore-api-0.4.0.yml
 
-openapi-generator-cli validate -i /tmp/avh-evalscore-api-0.3.0.yml
+openapi-generator-cli validate -i /tmp/avh-evalscore-api-0.4.0.yml
 ```
 
 The bundle is a single OpenAPI YAML document with resolved references. It is not

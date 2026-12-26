@@ -418,6 +418,8 @@ components:
           $ref: '#/components/schemas/EvaluationRunStatus'
         snapshot:
           $ref: ../evaluations/components.yml#/components/schemas/Evaluation
+        promptSnapshot:
+          $ref: ../prompts/components.yml#/components/schemas/PromptSnapshot
         createdAt:
           type: string
           format: date-time

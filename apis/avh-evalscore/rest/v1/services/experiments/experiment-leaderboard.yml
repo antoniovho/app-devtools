@@ -1,0 +1,27 @@
+get:
+  operationId: getExperimentLeaderboard
+  tags: [Experiments]
+  summary: Get the experiment leaderboard
+  description: >-
+    Ranks the variants with bootstrap confidence intervals, pass@k, cost,
+    latency, Elo, Pareto front, paired significance against the baseline and
+    tool confusion. Returns 409 while the experiment is RUNNING.
+  parameters:
+    - $ref: ../../components/experiments/components.yml#/components/parameters/ExperimentId
+  responses:
+    '200':
+      description: Leaderboard
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/experiments/components.yml#/components/schemas/Leaderboard
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '409':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Conflict409
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500

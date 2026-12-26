@@ -1,0 +1,419 @@
+---
+components:
+  parameters:
+    ExperimentId:
+      name: experimentId
+      in: path
+      required: true
+      description: UUID of the experiment.
+      schema:
+        $ref: ../common/components.yml#/components/schemas/UUID
+    ExperimentSortBy:
+      name: sortBy
+      in: query
+      description: Field used to sort experiments.
+      schema:
+        $ref: '#/components/schemas/ExperimentSortBy'
+    ExperimentEvaluationId:
+      name: evaluationId
+      in: query
+      description: Return only experiments of this evaluation.
+      schema:
+        $ref: ../common/components.yml#/components/schemas/UUID
+  schemas:
+    ExperimentSortBy:
+      title: ExperimentSortBy
+      description: Field used to sort experiments.
+      type: string
+      enum: [CREATED_AT, NAME]
+      default: CREATED_AT
+      example: CREATED_AT
+    ExperimentStatus:
+      title: ExperimentStatus
+      description: >-
+        Derived state of an experiment. RUNNING while a variant run or the
+        requested arena is not terminal; FAILED when any variant run did not
+        complete or the arena failed; COMPLETED otherwise.
+      type: string
+      enum: [RUNNING, COMPLETED, FAILED]
+      example: RUNNING
+    ArenaStatus:
+      title: ArenaStatus
+      description: >-
+        State of the pairwise arena. PENDING waits until every variant run is
+        terminal.
+      type: string
+      enum: [NOT_REQUESTED, PENDING, RUNNING, COMPLETED, FAILED]
+      example: PENDING
+    RatingSource:
+      title: RatingSource
+      description: >-
+        Origin of the Elo ratings. ARENA uses the arena judge winners; SCORE
+        uses per-case duels decided by the mean score.
+      type: string
+      enum: [SCORE, ARENA]
+      example: SCORE
+    VariantName:
+      title: VariantName
+      description: Name of an experiment variant, unique within the experiment.
+      type: string
+      minLength: 1
+      maxLength: 100
+      pattern: '^[A-Za-z0-9][A-Za-z0-9_.-]*$'
+      example: gpt-4o-mini
+    ArenaSettings:
+      title: ArenaSettings
+      description: >-
+        Pairwise arena judged by the scorecard judge of the evaluation, which
+        is then required. For every case and attempt the judge picks the best
+        output among the variants that answered.
+      type: object
+      additionalProperties: false
+      required: [criteria]
+      properties:
+        criteria:
+          type: string
+          minLength: 1
+          maxLength: 5000
+          example: Choose the answer that solves the customer issue most accurately and concisely.
+    ExperimentVariantRequest:
+      title: ExperimentVariantRequest
+      description: A target evaluated against the experiment dataset.
+      type: object
+      additionalProperties: false
+      required: [name, target]
+      properties:
+        name:
+          $ref: '#/components/schemas/VariantName'
+        target:
+          $ref: ../evaluations/components.yml#/components/schemas/TargetConfiguration
+    CreateExperimentRequest:
+      title: CreateExperimentRequest
+      description: >-
+        Runs the cases and scorecard of an evaluation once per variant. Variant
+        names must be unique and baselineVariant must name one of them.
+      type: object
+      additionalProperties: false
+      required: [name, evaluationId, variants, baselineVariant]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: Support model comparison
+        description:
+          type: string
+          maxLength: 5000
+          nullable: true
+          example: Compares two models on the support dataset.
+        evaluationId:
+          $ref: ../common/components.yml#/components/schemas/UUID
+        variants:
+          type: array
+          minItems: 2
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/ExperimentVariantRequest'
+        baselineVariant:
+          $ref: '#/components/schemas/VariantName'
+        repetitions:
+          description: Attempts per case and variant. Defaults to the evaluation repetitions.
+          type: integer
+          minimum: 1
+          maximum: 10
+          nullable: true
+          example: 3
+        arena:
+          $ref: '#/components/schemas/ArenaSettings'
+    ExperimentVariant:
+      title: ExperimentVariant
+      description: A variant with the run that evaluates it.
+      type: object
+      additionalProperties: false
+      required: [name, target, runId, runStatus]
+      properties:
+        name:
+          $ref: '#/components/schemas/VariantName'
+        target:
+          $ref: ../evaluations/components.yml#/components/schemas/TargetConfiguration
+        runId:
+          $ref: ../common/components.yml#/components/schemas/UUID
+        runStatus:
+          $ref: ../runs/components.yml#/components/schemas/EvaluationRunStatus
+    Experiment:
+      title: Experiment
+      description: A set of runs that evaluate several targets on the same dataset.
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - evaluationId
+        - variants
+        - baselineVariant
+        - repetitions
+        - status
+        - arenaStatus
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          $ref: ../common/components.yml#/components/schemas/UUID
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: Support model comparison
+        description:
+          type: string
+          maxLength: 5000
+          nullable: true
+          example: Compares two models on the support dataset.
+        evaluationId:
+          $ref: ../common/components.yml#/components/schemas/UUID
+        variants:
+          type: array
+          minItems: 2
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/ExperimentVariant'
+        baselineVariant:
+          $ref: '#/components/schemas/VariantName'
+        repetitions:
+          type: integer
+          minimum: 1
+          maximum: 10
+          example: 3
+        status:
+          $ref: '#/components/schemas/ExperimentStatus'
+        arena:
+          $ref: '#/components/schemas/ArenaSettings'
+        arenaStatus:
+          $ref: '#/components/schemas/ArenaStatus'
+        arenaError:
+          type: string
+          maxLength: 5000
+          nullable: true
+          example: The judge profile is not available.
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-05-01T10:00:00Z'
+        updatedAt:
+          type: string
+          format: date-time
+          example: '2026-05-01T10:05:00Z'
+    ExperimentListResponse:
+      title: ExperimentListResponse
+      type: object
+      additionalProperties: false
+      required: [data, pagination]
+      properties:
+        data:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/Experiment'
+        pagination:
+          $ref: ../common/components.yml#/components/schemas/Pagination
+    MetricEstimate:
+      title: MetricEstimate
+      description: >-
+        Case-weighted mean score of one metric with a 95% bootstrap interval,
+        and the share of scored metric results that passed.
+      type: object
+      additionalProperties: false
+      required: [metricId, kind, mean, lower, upper, passRate]
+      properties:
+        metricId:
+          $ref: ../evaluations/components.yml#/components/schemas/MetricId
+        kind:
+          $ref: ../evaluations/components.yml#/components/schemas/MetricKind
+        mean:
+          type: number
+          example: 0.83
+        lower:
+          type: number
+          example: 0.77
+        upper:
+          type: number
+          example: 0.88
+        passRate:
+          type: number
+          minimum: 0
+          maximum: 1
+          example: 0.9
+    ToolConfusionEntry:
+      title: ToolConfusionEntry
+      description: >-
+        How often the target called tool `chosen` at the position where the
+        case expected tool `expected`. A null expected tool is an extra call
+        and a null chosen tool is a missing call.
+      type: object
+      additionalProperties: false
+      required: [count]
+      properties:
+        expected:
+          type: string
+          maxLength: 100
+          nullable: true
+          example: lookup_order
+        chosen:
+          type: string
+          maxLength: 100
+          nullable: true
+          example: search_orders
+        count:
+          type: integer
+          minimum: 1
+          example: 4
+    LeaderboardEntry:
+      title: LeaderboardEntry
+      description: >-
+        Statistics of one variant. passRate, passAtK and passHatK count ERROR
+        attempts as not passed; scores ignore them. Statistics are null when
+        the variant run did not complete.
+      type: object
+      additionalProperties: false
+      required:
+        - variant
+        - runId
+        - runStatus
+        - rank
+        - attempts
+        - metrics
+        - pareto
+        - wins
+        - losses
+        - ties
+        - toolConfusion
+      properties:
+        variant:
+          $ref: '#/components/schemas/VariantName'
+        runId:
+          $ref: ../common/components.yml#/components/schemas/UUID
+        runStatus:
+          $ref: ../runs/components.yml#/components/schemas/EvaluationRunStatus
+        rank:
+          description: 1-based position by Elo, then mean score. Variants without statistics come last.
+          type: integer
+          minimum: 1
+          example: 1
+        attempts:
+          $ref: ../runs/components.yml#/components/schemas/EvaluationRunSummary
+        passRate:
+          type: number
+          minimum: 0
+          maximum: 1
+          nullable: true
+          example: 0.85
+        score:
+          $ref: ../comparisons/components.yml#/components/schemas/ScoreEstimate
+        metrics:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/MetricEstimate'
+        passAtK:
+          description: Mean over cases of the probability that at least one of k attempts passes.
+          type: number
+          minimum: 0
+          maximum: 1
+          nullable: true
+          example: 0.95
+        passHatK:
+          description: Mean over cases of the probability that all k attempts pass.
+          type: number
+          minimum: 0
+          maximum: 1
+          nullable: true
+          example: 0.7
+        meanCostUsd:
+          description: Mean target cost per attempt with a known cost.
+          type: number
+          minimum: 0
+          nullable: true
+          example: 0.0021
+        totalCostUsd:
+          type: number
+          minimum: 0
+          nullable: true
+          example: 0.25
+        latencyMs:
+          $ref: ../comparisons/components.yml#/components/schemas/LatencyPercentiles
+        elo:
+          description: Bradley-Terry strength on the Elo scale centred on 1000.
+          type: number
+          nullable: true
+          example: 1043.5
+        wins:
+          type: integer
+          minimum: 0
+          example: 25
+        losses:
+          type: integer
+          minimum: 0
+          example: 10
+        ties:
+          type: integer
+          minimum: 0
+          example: 5
+        pareto:
+          description: >-
+            True when no other variant is at least as good in mean score, mean
+            cost and p50 latency and strictly better in one of them. Unknown
+            dimensions are not compared.
+          type: boolean
+          example: true
+        comparison:
+          $ref: ../comparisons/components.yml#/components/schemas/PairedComparison
+        toolConfusion:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/ToolConfusionEntry'
+    Leaderboard:
+      title: Leaderboard
+      description: >-
+        Deterministic ranking of the experiment variants. Bootstrap resampling
+        uses a seed derived from the experiment id, so repeated requests return
+        the same intervals. comparison is null for the baseline variant.
+      type: object
+      additionalProperties: false
+      required:
+        - experimentId
+        - evaluationId
+        - baselineVariant
+        - k
+        - ratingSource
+        - confidenceLevel
+        - bootstrapResamples
+        - entries
+      properties:
+        experimentId:
+          $ref: ../common/components.yml#/components/schemas/UUID
+        evaluationId:
+          $ref: ../common/components.yml#/components/schemas/UUID
+        baselineVariant:
+          $ref: '#/components/schemas/VariantName'
+        k:
+          description: Attempts per case used by passAtK and passHatK.
+          type: integer
+          minimum: 1
+          example: 3
+        ratingSource:
+          $ref: '#/components/schemas/RatingSource'
+        confidenceLevel:
+          type: number
+          minimum: 0
+          maximum: 1
+          example: 0.95
+        bootstrapResamples:
+          type: integer
+          minimum: 1
+          example: 1000
+        entries:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/LeaderboardEntry'

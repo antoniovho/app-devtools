@@ -222,8 +222,8 @@ components:
         seed:
           type: integer
           example: 42
-    MockToolResponse:
-      title: MockToolResponse
+    SimulatedToolResponse:
+      title: SimulatedToolResponse
       description: >-
         Fixed output returned when a tool call matches arguments. A call matches
         when every configured argument equals the argument the model sent;
@@ -241,8 +241,8 @@ components:
           type: string
           maxLength: 100000
           example: '{"status": "SHIPPED"}'
-    MockTool:
-      title: MockTool
+    SimulatedTool:
+      title: SimulatedTool
       description: >-
         Simulated function tool offered to the target model. The first matching
         response is returned; otherwise defaultOutput. Calls that match no
@@ -279,7 +279,7 @@ components:
           type: array
           maxItems: 50
           items:
-            $ref: '#/components/schemas/MockToolResponse'
+            $ref: '#/components/schemas/SimulatedToolResponse'
         defaultOutput:
           type: string
           maxLength: 100000
@@ -312,7 +312,7 @@ components:
           minItems: 1
           maxItems: 50
           items:
-            $ref: '#/components/schemas/MockTool'
+            $ref: '#/components/schemas/SimulatedTool'
         maxAgentTurns:
           description: >-
             Maximum model calls in the agent loop. Reaching it while the model

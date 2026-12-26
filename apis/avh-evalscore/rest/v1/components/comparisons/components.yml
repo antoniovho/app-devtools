@@ -1,0 +1,467 @@
+---
+components:
+  parameters:
+    BaselineRunId:
+      name: baselineRunId
+      in: query
+      description: >-
+        Run used as the reference. When omitted, the baseline run of the
+        evaluation is used; 422 is returned if the evaluation has no baseline.
+      schema:
+        $ref: ../common/components.yml#/components/schemas/UUID
+  schemas:
+    ScoreEstimate:
+      title: ScoreEstimate
+      description: >-
+        Case-weighted mean score with a 95% percentile bootstrap confidence
+        interval. Each case contributes the mean score of its attempts that
+        did not end in ERROR; cases are resampled with replacement.
+      type: object
+      additionalProperties: false
+      required: [mean, lower, upper]
+      properties:
+        mean:
+          type: number
+          example: 0.81
+        lower:
+          type: number
+          example: 0.74
+        upper:
+          type: number
+          example: 0.87
+    LatencyPercentiles:
+      title: LatencyPercentiles
+      description: >-
+        Percentiles of the per-attempt trace latency in milliseconds, using
+        linear interpolation. Null when no attempt reported a latency.
+      type: object
+      additionalProperties: false
+      required: [p50, p95]
+      properties:
+        p50:
+          type: number
+          minimum: 0
+          example: 1250
+        p95:
+          type: number
+          minimum: 0
+          example: 3100
+    PairedComparison:
+      title: PairedComparison
+      description: >-
+        Paired bootstrap of the candidate minus baseline mean score over the
+        cases scored in both runs. pValue is twice the smaller tail of the
+        bootstrap distribution around zero; significant is true when the 95%
+        interval excludes zero. Null bounds mean there were no shared cases.
+      type: object
+      additionalProperties: false
+      required: [scoreDelta, lower, upper, pValue, significant, sharedCases]
+      properties:
+        scoreDelta:
+          type: number
+          nullable: true
+          example: 0.06
+        lower:
+          type: number
+          nullable: true
+          example: 0.01
+        upper:
+          type: number
+          nullable: true
+          example: 0.11
+        pValue:
+          type: number
+          minimum: 0
+          maximum: 1
+          nullable: true
+          example: 0.02
+        significant:
+          type: boolean
+          example: true
+        sharedCases:
+          type: integer
+          minimum: 0
+          example: 40
+    SetEvaluationBaselineRequest:
+      title: SetEvaluationBaselineRequest
+      description: Selects a COMPLETED run of the evaluation as its baseline.
+      type: object
+      additionalProperties: false
+      required: [runId]
+      properties:
+        runId:
+          $ref: ../common/components.yml#/components/schemas/UUID
+    EvaluationBaseline:
+      title: EvaluationBaseline
+      description: Reference run used by comparisons and gates of an evaluation.
+      type: object
+      additionalProperties: false
+      required: [evaluationId, runId, updatedAt]
+      properties:
+        evaluationId:
+          $ref: ../common/components.yml#/components/schemas/UUID
+        runId:
+          $ref: ../common/components.yml#/components/schemas/UUID
+        updatedAt:
+          type: string
+          format: date-time
+          example: '2026-05-01T10:00:00Z'
+    GateErrorPolicy:
+      title: GateErrorPolicy
+      description: >-
+        How attempts that ended in ERROR are treated by the gate. FAIL counts
+        them as failed attempts and as failed required metrics; EXCLUDE ignores
+        them.
+      type: string
+      enum: [FAIL, EXCLUDE]
+      default: FAIL
+      example: FAIL
+    GateRule:
+      title: GateRule
+      description: >-
+        Rule checked by a gate. MIN_PASS_RATE compares the run pass rate with
+        minPassRate. MAX_SCORE_DROP compares the baseline mean score minus the
+        run mean score with maxScoreDrop. MAX_COST_INCREASE compares the
+        relative increase of the total target cost with maxCostIncrease.
+        REQUIRED_METRIC requires every counted attempt to pass the metric.
+      type: string
+      enum: [MIN_PASS_RATE, MAX_SCORE_DROP, MAX_COST_INCREASE, REQUIRED_METRIC]
+      example: MIN_PASS_RATE
+    GatePolicyRequest:
+      title: GatePolicyRequest
+      description: >-
+        Quality gate of an evaluation. At least one of minPassRate,
+        maxScoreDrop, maxCostIncrease or requiredMetrics must be set; required
+        metrics must exist in the current scorecard.
+      type: object
+      additionalProperties: false
+      properties:
+        minPassRate:
+          type: number
+          minimum: 0
+          maximum: 1
+          nullable: true
+          example: 0.85
+        maxScoreDrop:
+          description: Largest allowed drop of the mean score against the baseline.
+          type: number
+          minimum: 0
+          maximum: 1
+          nullable: true
+          example: 0.05
+        maxCostIncrease:
+          description: Largest allowed relative increase of the total target cost, e.g. 0.2 is 20%.
+          type: number
+          minimum: 0
+          maximum: 100
+          nullable: true
+          example: 0.2
+        requiredMetrics:
+          type: array
+          maxItems: 50
+          uniqueItems: true
+          items:
+            $ref: ../evaluations/components.yml#/components/schemas/MetricId
+          example: [answer-relevancy]
+        errorPolicy:
+          $ref: '#/components/schemas/GateErrorPolicy'
+    GatePolicy:
+      title: GatePolicy
+      description: Quality gate stored for an evaluation.
+      type: object
+      additionalProperties: false
+      required: [evaluationId, requiredMetrics, errorPolicy, updatedAt]
+      properties:
+        evaluationId:
+          $ref: ../common/components.yml#/components/schemas/UUID
+        minPassRate:
+          type: number
+          minimum: 0
+          maximum: 1
+          nullable: true
+          example: 0.85
+        maxScoreDrop:
+          type: number
+          minimum: 0
+          maximum: 1
+          nullable: true
+          example: 0.05
+        maxCostIncrease:
+          type: number
+          minimum: 0
+          maximum: 100
+          nullable: true
+          example: 0.2
+        requiredMetrics:
+          type: array
+          maxItems: 50
+          items:
+            $ref: ../evaluations/components.yml#/components/schemas/MetricId
+          example: [answer-relevancy]
+        errorPolicy:
+          $ref: '#/components/schemas/GateErrorPolicy'
+        updatedAt:
+          type: string
+          format: date-time
+          example: '2026-05-01T10:00:00Z'
+    GateCheckStatus:
+      title: GateCheckStatus
+      description: >-
+        Outcome of one gate check. SKIPPED means the check could not be
+        evaluated, for example without a baseline or a known cost, and does
+        not fail the gate.
+      type: string
+      enum: [PASSED, FAILED, SKIPPED]
+      example: PASSED
+    GateCheck:
+      title: GateCheck
+      description: One rule of the gate policy checked against a run.
+      type: object
+      additionalProperties: false
+      required: [rule, status]
+      properties:
+        rule:
+          $ref: '#/components/schemas/GateRule'
+        metricId:
+          $ref: ../evaluations/components.yml#/components/schemas/MetricId
+        status:
+          $ref: '#/components/schemas/GateCheckStatus'
+        actual:
+          type: number
+          nullable: true
+          example: 0.9
+        limit:
+          type: number
+          nullable: true
+          example: 0.8
+        detail:
+          type: string
+          maxLength: 1000
+          nullable: true
+          example: Pass rate 0.90 is at least 0.80.
+    GateVerdictValue:
+      title: GateVerdictValue
+      description: PASS when no check FAILED.
+      type: string
+      enum: [PASS, FAIL]
+      example: PASS
+    GateVerdict:
+      title: GateVerdict
+      description: Deterministic verdict of the evaluation gate policy for a run.
+      type: object
+      additionalProperties: false
+      required: [runId, verdict, checks]
+      properties:
+        runId:
+          $ref: ../common/components.yml#/components/schemas/UUID
+        baselineRunId:
+          $ref: ../common/components.yml#/components/schemas/UUID
+        verdict:
+          $ref: '#/components/schemas/GateVerdictValue'
+        checks:
+          type: array
+          maxItems: 60
+          items:
+            $ref: '#/components/schemas/GateCheck'
+    RunStats:
+      title: RunStats
+      description: >-
+        Aggregate statistics of a run. passRate counts ERROR attempts as not
+        passed; meanScore is the case-weighted mean over attempts that did not
+        end in ERROR. totalCostUsd is null when no attempt reported a target
+        cost.
+      type: object
+      additionalProperties: false
+      required: [runId, attempts, cases]
+      properties:
+        runId:
+          $ref: ../common/components.yml#/components/schemas/UUID
+        attempts:
+          $ref: ../runs/components.yml#/components/schemas/EvaluationRunSummary
+        cases:
+          type: integer
+          minimum: 0
+          example: 40
+        passRate:
+          type: number
+          minimum: 0
+          maximum: 1
+          nullable: true
+          example: 0.85
+        meanScore:
+          type: number
+          nullable: true
+          example: 0.81
+        totalCostUsd:
+          type: number
+          minimum: 0
+          nullable: true
+          example: 0.42
+        latencyMs:
+          $ref: '#/components/schemas/LatencyPercentiles'
+    ComparisonSummary:
+      title: ComparisonSummary
+      description: >-
+        Statistics of both runs and the candidate minus baseline deltas.
+        costIncrease is relative to the baseline cost and null when either
+        cost is unknown or the baseline cost is zero.
+      type: object
+      additionalProperties: false
+      required: [baseline, candidate, passRateDelta, scoreDelta, costIncrease]
+      properties:
+        baseline:
+          $ref: '#/components/schemas/RunStats'
+        candidate:
+          $ref: '#/components/schemas/RunStats'
+        passRateDelta:
+          type: number
+          nullable: true
+          example: 0.05
+        scoreDelta:
+          type: number
+          nullable: true
+          example: 0.03
+        costIncrease:
+          type: number
+          nullable: true
+          example: -0.1
+    MetricComparison:
+      title: MetricComparison
+      description: >-
+        Mean score and pass rate of one metric in both runs over attempts that
+        scored it. Null values mean the metric was not scored in that run.
+      type: object
+      additionalProperties: false
+      required:
+        - metricId
+        - kind
+        - baselineMean
+        - candidateMean
+        - delta
+        - baselinePassRate
+        - candidatePassRate
+      properties:
+        metricId:
+          $ref: ../evaluations/components.yml#/components/schemas/MetricId
+        kind:
+          $ref: ../evaluations/components.yml#/components/schemas/MetricKind
+        baselineMean:
+          type: number
+          nullable: true
+          example: 0.8
+        candidateMean:
+          type: number
+          nullable: true
+          example: 0.84
+        delta:
+          type: number
+          nullable: true
+          example: 0.04
+        baselinePassRate:
+          type: number
+          minimum: 0
+          maximum: 1
+          nullable: true
+          example: 0.85
+        candidatePassRate:
+          type: number
+          minimum: 0
+          maximum: 1
+          nullable: true
+          example: 0.85
+    CaseChange:
+      title: CaseChange
+      description: >-
+        Change of a case between runs. A lower pass rate is a REGRESSION and a
+        higher one an IMPROVEMENT; with equal pass rates, a mean score change
+        larger than 0.01 decides. ADDED and REMOVED cases exist in only one run.
+      type: string
+      enum: [REGRESSION, IMPROVEMENT, UNCHANGED, ADDED, REMOVED]
+      example: REGRESSION
+    CaseComparison:
+      title: CaseComparison
+      description: Per-case outcome in both runs, matched by case id.
+      type: object
+      additionalProperties: false
+      required:
+        - caseId
+        - baselineScore
+        - candidateScore
+        - delta
+        - baselinePassRate
+        - candidatePassRate
+        - change
+      properties:
+        caseId:
+          $ref: ../common/components.yml#/components/schemas/UUID
+        baselineScore:
+          type: number
+          nullable: true
+          example: 0.9
+        candidateScore:
+          type: number
+          nullable: true
+          example: 0.6
+        delta:
+          type: number
+          nullable: true
+          example: -0.3
+        baselinePassRate:
+          type: number
+          minimum: 0
+          maximum: 1
+          nullable: true
+          example: 0.85
+        candidatePassRate:
+          type: number
+          minimum: 0
+          maximum: 1
+          nullable: true
+          example: 0.85
+        change:
+          $ref: '#/components/schemas/CaseChange'
+    RunComparison:
+      title: RunComparison
+      description: >-
+        Comparison of a candidate run against a baseline run of the same
+        evaluation. gate is null when the evaluation has no gate policy.
+      type: object
+      additionalProperties: false
+      required:
+        - runId
+        - baselineRunId
+        - summary
+        - metrics
+        - cases
+        - regressions
+        - improvements
+        - significance
+      properties:
+        runId:
+          $ref: ../common/components.yml#/components/schemas/UUID
+        baselineRunId:
+          $ref: ../common/components.yml#/components/schemas/UUID
+        summary:
+          $ref: '#/components/schemas/ComparisonSummary'
+        metrics:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/MetricComparison'
+        cases:
+          type: array
+          maxItems: 10000
+          items:
+            $ref: '#/components/schemas/CaseComparison'
+        regressions:
+          type: integer
+          minimum: 0
+          example: 2
+        improvements:
+          type: integer
+          minimum: 0
+          example: 5
+        significance:
+          $ref: '#/components/schemas/PairedComparison'
+        gate:
+          $ref: '#/components/schemas/GateVerdict'

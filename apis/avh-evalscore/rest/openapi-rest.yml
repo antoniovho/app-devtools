@@ -15,6 +15,8 @@ tags:
     description: Evaluation suite and case authoring.
   - name: Evaluation Runs
     description: Asynchronous evaluation execution and immutable results.
+  - name: Comparisons
+    description: Run baselines, run-to-run comparisons and quality gates.
   - name: Prompts
     description: Local registry of versioned prompt templates.
   - name: Catalog
@@ -38,6 +40,10 @@ paths:
     $ref: v1/services/runs/evaluation-case-runs.yml
   /v1/evaluations/{evaluationId}/runs:
     $ref: v1/services/runs/evaluation-runs.yml
+  /v1/evaluations/{evaluationId}/baseline:
+    $ref: v1/services/comparisons/evaluation-baseline.yml
+  /v1/evaluations/{evaluationId}/gate-policy:
+    $ref: v1/services/comparisons/evaluation-gate-policy.yml
   /v1/evaluation-runs/{runId}:
     $ref: v1/services/runs/evaluation-run-detail.yml
   /v1/evaluation-runs/{runId}/results:
@@ -46,6 +52,10 @@ paths:
     $ref: v1/services/runs/evaluation-run-result-trace.yml
   /v1/evaluation-runs/{runId}/cancellations:
     $ref: v1/services/runs/evaluation-run-cancellations.yml
+  /v1/evaluation-runs/{runId}/comparison:
+    $ref: v1/services/comparisons/evaluation-run-comparison.yml
+  /v1/evaluation-runs/{runId}/gate:
+    $ref: v1/services/comparisons/evaluation-run-gate.yml
   /v1/prompts:
     $ref: v1/services/prompts/prompts.yml
   /v1/prompts/{promptId}:

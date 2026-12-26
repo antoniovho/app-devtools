@@ -1,0 +1,26 @@
+get:
+  operationId: listTargetProfilePrompts
+  tags: [Catalog]
+  summary: List target profile prompts
+  description: >-
+    Reads the prompts visible to one target profile live from its provider
+    registry. Only LITELLM profiles with a gateway expose prompts; other
+    profiles return status UNKNOWN.
+  parameters:
+    - $ref: ../../components/catalog/components.yml#/components/parameters/TargetKindPath
+    - $ref: ../../components/common/components.yml#/components/parameters/ProfileName
+  responses:
+    '200':
+      description: Target profile prompts
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/prompts/components.yml#/components/schemas/ProfilePrompts
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500

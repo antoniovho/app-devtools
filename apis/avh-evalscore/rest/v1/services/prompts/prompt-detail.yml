@@ -1,0 +1,54 @@
+get:
+  operationId: getPrompt
+  tags: [Prompts]
+  summary: Get a prompt
+  description: Returns the metadata and latest version number of a prompt.
+  parameters:
+    - $ref: ../../components/prompts/components.yml#/components/parameters/PromptId
+  responses:
+    '200':
+      description: Prompt
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/prompts/components.yml#/components/schemas/Prompt
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500
+patch:
+  operationId: updatePrompt
+  tags: [Prompts]
+  summary: Update a prompt
+  description: Updates the name or description of a prompt. Versions are never modified.
+  parameters:
+    - $ref: ../../components/prompts/components.yml#/components/parameters/PromptId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/prompts/components.yml#/components/schemas/UpdatePromptRequest
+  responses:
+    '200':
+      description: Prompt updated
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/prompts/components.yml#/components/schemas/Prompt
+    '400':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/BadRequest400
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '409':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Conflict409
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500

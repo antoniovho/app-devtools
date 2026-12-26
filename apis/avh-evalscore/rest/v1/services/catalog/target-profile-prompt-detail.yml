@@ -1,0 +1,29 @@
+get:
+  operationId: getTargetProfilePrompt
+  tags: [Catalog]
+  summary: Get a target profile prompt
+  description: >-
+    Reads one prompt live from the registry of a LITELLM target profile. Returns
+    404 when the profile or the prompt does not exist, 422 when the profile
+    cannot expose prompts and 502 when the provider fails.
+  parameters:
+    - $ref: ../../components/catalog/components.yml#/components/parameters/TargetKindPath
+    - $ref: ../../components/common/components.yml#/components/parameters/ProfileName
+    - $ref: ../../components/prompts/components.yml#/components/parameters/RemotePromptId
+  responses:
+    '200':
+      description: Target profile prompt
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/prompts/components.yml#/components/schemas/RemotePrompt
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500
+    '502':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/BadGateway502

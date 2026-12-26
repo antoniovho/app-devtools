@@ -1,0 +1,66 @@
+get:
+  operationId: listExperiments
+  tags: [Experiments]
+  summary: List experiments
+  description: Returns a paginated list of experiments, optionally filtered by evaluation.
+  parameters:
+    - $ref: ../../components/common/components.yml#/components/parameters/Offset
+    - $ref: ../../components/common/components.yml#/components/parameters/Limit
+    - $ref: ../../components/common/components.yml#/components/parameters/Order
+    - $ref: ../../components/experiments/components.yml#/components/parameters/ExperimentSortBy
+    - $ref: ../../components/experiments/components.yml#/components/parameters/ExperimentEvaluationId
+  responses:
+    '200':
+      description: Experiments
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/experiments/components.yml#/components/schemas/ExperimentListResponse
+    '400':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/BadRequest400
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500
+post:
+  operationId: createExperiment
+  tags: [Experiments]
+  summary: Create an experiment
+  description: >-
+    Captures the evaluation cases and scorecard and schedules one run per
+    variant. Returns 422 for duplicate variant names, an unknown baseline
+    variant, an arena without a scorecard judge or an unusable prompt, and 502
+    when a referenced remote prompt cannot be read.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/experiments/components.yml#/components/schemas/CreateExperimentRequest
+  responses:
+    '202':
+      description: Experiment accepted
+      headers:
+        Location:
+          required: true
+          schema:
+            type: string
+            format: uri-reference
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/experiments/components.yml#/components/schemas/Experiment
+    '400':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/BadRequest400
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500
+    '502':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/BadGateway502

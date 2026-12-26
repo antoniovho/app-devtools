@@ -1,0 +1,75 @@
+get:
+  operationId: getEvaluationBaseline
+  tags: [Comparisons]
+  summary: Get the evaluation baseline
+  description: Returns the reference run of an evaluation; 404 when none is set.
+  parameters:
+    - $ref: ../../components/common/components.yml#/components/parameters/EvaluationId
+  responses:
+    '200':
+      description: Evaluation baseline
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/comparisons/components.yml#/components/schemas/EvaluationBaseline
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500
+put:
+  operationId: setEvaluationBaseline
+  tags: [Comparisons]
+  summary: Set the evaluation baseline
+  description: >-
+    Sets a run of the evaluation as its baseline. Returns 404 when the run does
+    not exist, 409 when it is not COMPLETED and 422 when it belongs to another
+    evaluation.
+  parameters:
+    - $ref: ../../components/common/components.yml#/components/parameters/EvaluationId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/comparisons/components.yml#/components/schemas/SetEvaluationBaselineRequest
+  responses:
+    '200':
+      description: Evaluation baseline set
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/comparisons/components.yml#/components/schemas/EvaluationBaseline
+    '400':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/BadRequest400
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '409':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Conflict409
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500
+delete:
+  operationId: deleteEvaluationBaseline
+  tags: [Comparisons]
+  summary: Clear the evaluation baseline
+  description: Removes the baseline of an evaluation; 404 when none is set.
+  parameters:
+    - $ref: ../../components/common/components.yml#/components/parameters/EvaluationId
+  responses:
+    '204':
+      description: Evaluation baseline cleared
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500

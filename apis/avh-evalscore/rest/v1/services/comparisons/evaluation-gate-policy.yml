@@ -1,0 +1,72 @@
+get:
+  operationId: getEvaluationGatePolicy
+  tags: [Comparisons]
+  summary: Get the evaluation gate policy
+  description: Returns the quality gate of an evaluation; 404 when none is set.
+  parameters:
+    - $ref: ../../components/common/components.yml#/components/parameters/EvaluationId
+  responses:
+    '200':
+      description: Gate policy
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/comparisons/components.yml#/components/schemas/GatePolicy
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500
+put:
+  operationId: setEvaluationGatePolicy
+  tags: [Comparisons]
+  summary: Set the evaluation gate policy
+  description: >-
+    Creates or replaces the quality gate of an evaluation. Returns 422 when no
+    rule is set or a required metric is not in the current scorecard.
+  parameters:
+    - $ref: ../../components/common/components.yml#/components/parameters/EvaluationId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/comparisons/components.yml#/components/schemas/GatePolicyRequest
+  responses:
+    '200':
+      description: Gate policy set
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/comparisons/components.yml#/components/schemas/GatePolicy
+    '400':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/BadRequest400
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500
+delete:
+  operationId: deleteEvaluationGatePolicy
+  tags: [Comparisons]
+  summary: Delete the evaluation gate policy
+  description: Removes the quality gate of an evaluation; 404 when none is set.
+  parameters:
+    - $ref: ../../components/common/components.yml#/components/parameters/EvaluationId
+  responses:
+    '204':
+      description: Gate policy deleted
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500

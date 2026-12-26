@@ -38,9 +38,14 @@ components:
       required: true
       description: >-
         Identifier of a prompt in the provider of the target profile. A version
-        suffix such as `.v2` selects that version.
+        suffix such as `.v2` selects that version. It must start with a letter
+        or digit followed by letters, digits, `_`, `.`, `:` or `-`; other
+        values are rejected with 422.
       schema:
-        $ref: '#/components/schemas/RemotePromptIdentifier'
+        type: string
+        minLength: 1
+        maxLength: 255
+        example: support-agent
   schemas:
     PromptSortBy:
       title: PromptSortBy

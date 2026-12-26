@@ -1,0 +1,445 @@
+---
+components:
+  parameters:
+    PromptId:
+      name: promptId
+      in: path
+      required: true
+      description: UUID of the prompt.
+      schema:
+        $ref: ../common/components.yml#/components/schemas/UUID
+    PromptVersionNumber:
+      name: version
+      in: path
+      required: true
+      description: Version number of the prompt.
+      schema:
+        type: integer
+        minimum: 1
+        example: 2
+    PromptSortBy:
+      name: sortBy
+      in: query
+      description: Field used to sort prompts.
+      schema:
+        $ref: '#/components/schemas/PromptSortBy'
+    PromptName:
+      name: name
+      in: query
+      description: Case-insensitive substring filter applied to prompt names.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 255
+        example: support
+    RemotePromptId:
+      name: promptId
+      in: path
+      required: true
+      description: >-
+        Identifier of a prompt in the provider of the target profile. A version
+        suffix such as `.v2` selects that version.
+      schema:
+        $ref: '#/components/schemas/RemotePromptIdentifier'
+  schemas:
+    PromptSortBy:
+      title: PromptSortBy
+      description: Field used to sort prompts.
+      type: string
+      enum: [NAME, CREATED_AT, UPDATED_AT]
+      default: UPDATED_AT
+      example: UPDATED_AT
+    PromptVersionOrigin:
+      title: PromptVersionOrigin
+      description: How a prompt version was produced.
+      type: string
+      enum: [MANUAL, OPTIMIZER, IMPORTED]
+      default: MANUAL
+      example: MANUAL
+    PromptSource:
+      title: PromptSource
+      description: >-
+        Registry that holds a prompt. LOCAL prompts live in Evalscore; LITELLM
+        prompts are read from the gateway of the LITELLM target profile.
+      type: string
+      enum: [LOCAL, LITELLM]
+      example: LOCAL
+    RemotePromptIdentifier:
+      title: RemotePromptIdentifier
+      description: Identifier of a prompt in a remote prompt registry.
+      type: string
+      minLength: 1
+      maxLength: 255
+      pattern: '^[A-Za-z0-9][A-Za-z0-9_.:-]*$'
+      example: support-agent
+    PromptTemplateVariable:
+      title: PromptTemplateVariable
+      description: Name of a `{{variable}}` placeholder used by a prompt template.
+      type: string
+      minLength: 1
+      maxLength: 100
+      pattern: '^[A-Za-z_][A-Za-z0-9_]*$'
+      example: customerName
+    PromptMessage:
+      title: PromptMessage
+      description: >-
+        One message of a prompt template. `{{variable}}` placeholders are
+        replaced with the case variable of the same name; values that are not
+        strings are rendered as JSON.
+      type: object
+      additionalProperties: false
+      required: [role, content]
+      properties:
+        role:
+          type: string
+          enum: [system, user, assistant]
+          example: system
+        content:
+          type: string
+          minLength: 1
+          maxLength: 50000
+          example: You are a support agent helping {{customerName}}.
+    PromptMessages:
+      title: PromptMessages
+      description: Ordered template messages of a prompt version.
+      type: array
+      minItems: 1
+      maxItems: 50
+      items:
+        $ref: '#/components/schemas/PromptMessage'
+      example:
+        - role: system
+          content: You are a support agent helping {{customerName}}.
+    Prompt:
+      title: Prompt
+      description: A named prompt whose content is kept as immutable versions.
+      type: object
+      additionalProperties: false
+      required: [id, name, latestVersion, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: ../common/components.yml#/components/schemas/UUID
+        name:
+          description: Unique prompt name.
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: support-agent
+        description:
+          type: string
+          maxLength: 5000
+          nullable: true
+          example: System prompt of the customer support agent.
+        latestVersion:
+          description: Highest version number of the prompt.
+          type: integer
+          minimum: 1
+          example: 3
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-05-01T10:00:00Z'
+        updatedAt:
+          type: string
+          format: date-time
+          example: '2026-05-02T10:00:00Z'
+    PromptVersion:
+      title: PromptVersion
+      description: Immutable content of one prompt version.
+      type: object
+      additionalProperties: false
+      required: [promptId, version, messages, variables, origin, contentSha256, createdAt]
+      properties:
+        promptId:
+          $ref: ../common/components.yml#/components/schemas/UUID
+        version:
+          type: integer
+          minimum: 1
+          example: 3
+        messages:
+          $ref: '#/components/schemas/PromptMessages'
+        variables:
+          description: Distinct template variables in order of first appearance.
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/PromptTemplateVariable'
+          example: [customerName]
+        origin:
+          $ref: '#/components/schemas/PromptVersionOrigin'
+        notes:
+          type: string
+          maxLength: 5000
+          nullable: true
+          example: Shorter instructions.
+        author:
+          description: Subject of the access token that created the version.
+          type: string
+          maxLength: 255
+          nullable: true
+          example: user-123
+        contentSha256:
+          description: SHA-256 of the canonical JSON of the template messages.
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+          example: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-05-02T10:00:00Z'
+    CreatePromptRequest:
+      title: CreatePromptRequest
+      description: Creates a prompt together with its version 1.
+      type: object
+      additionalProperties: false
+      required: [name, messages]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: support-agent
+        description:
+          type: string
+          maxLength: 5000
+          nullable: true
+          example: System prompt of the customer support agent.
+        messages:
+          $ref: '#/components/schemas/PromptMessages'
+        origin:
+          $ref: '#/components/schemas/PromptVersionOrigin'
+        notes:
+          type: string
+          maxLength: 5000
+          nullable: true
+          example: Initial version.
+    UpdatePromptRequest:
+      title: UpdatePromptRequest
+      description: Updates prompt metadata. Content changes require a new version.
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: support-agent
+        description:
+          type: string
+          maxLength: 5000
+          nullable: true
+          example: System prompt of the customer support agent.
+    CreatePromptVersionRequest:
+      title: CreatePromptVersionRequest
+      description: Appends a new immutable version to a prompt.
+      type: object
+      additionalProperties: false
+      required: [messages]
+      properties:
+        messages:
+          $ref: '#/components/schemas/PromptMessages'
+        origin:
+          $ref: '#/components/schemas/PromptVersionOrigin'
+        notes:
+          type: string
+          maxLength: 5000
+          nullable: true
+          example: Shorter instructions.
+    PromptListResponse:
+      title: PromptListResponse
+      type: object
+      additionalProperties: false
+      required: [data, pagination]
+      properties:
+        data:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/Prompt'
+        pagination:
+          $ref: ../common/components.yml#/components/schemas/Pagination
+    PromptVersionListResponse:
+      title: PromptVersionListResponse
+      type: object
+      additionalProperties: false
+      required: [data, pagination]
+      properties:
+        data:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/PromptVersion'
+        pagination:
+          $ref: ../common/components.yml#/components/schemas/Pagination
+    PromptRef:
+      title: PromptRef
+      description: >-
+        Prompt applied by a LITELLM target. Without version, the latest version
+        is resolved and pinned in the run promptSnapshot when the run is
+        scheduled. LOCAL prompts are rendered by Evalscore with the case
+        variables and their messages are sent before the case messages; every
+        template variable must exist in the variables of each scheduled case.
+        LITELLM prompts are applied by the gateway with the pinned version and
+        the case variables.
+      type: object
+      additionalProperties: false
+      required: [source, promptId]
+      properties:
+        source:
+          $ref: '#/components/schemas/PromptSource'
+        promptId:
+          description: >-
+            UUID of a LOCAL prompt, or identifier of a LITELLM prompt without
+            version suffix.
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: '^[A-Za-z0-9][A-Za-z0-9_.:-]*$'
+          example: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+        version:
+          type: integer
+          minimum: 1
+          example: 2
+    PromptSnapshot:
+      title: PromptSnapshot
+      description: >-
+        Prompt version resolved when the run was scheduled. messages is present
+        for LOCAL prompts; template holds the raw LITELLM template when the
+        gateway exposes it.
+      type: object
+      additionalProperties: false
+      required: [source, promptId, version, resolvedAt]
+      properties:
+        source:
+          $ref: '#/components/schemas/PromptSource'
+        promptId:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+        name:
+          type: string
+          maxLength: 255
+          nullable: true
+          example: support-agent
+        version:
+          type: integer
+          minimum: 1
+          example: 2
+        messages:
+          $ref: '#/components/schemas/PromptMessages'
+        template:
+          type: string
+          maxLength: 200000
+          nullable: true
+          example: 'System: You are a support agent helping {{customerName}}.'
+        variables:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/PromptTemplateVariable'
+          example: [customerName]
+        contentSha256:
+          description: SHA-256 of the resolved content; null when the content is not exposed.
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+          nullable: true
+          example: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+        resolvedAt:
+          type: string
+          format: date-time
+          example: '2026-05-02T10:00:00Z'
+    RemotePromptDescriptor:
+      title: RemotePromptDescriptor
+      description: A prompt visible to a target profile in its provider registry.
+      type: object
+      additionalProperties: false
+      required: [id]
+      properties:
+        id:
+          $ref: '#/components/schemas/RemotePromptIdentifier'
+        version:
+          type: integer
+          minimum: 1
+          nullable: true
+          example: 2
+        promptType:
+          type: string
+          maxLength: 100
+          nullable: true
+          example: db
+        environment:
+          type: string
+          maxLength: 100
+          nullable: true
+          example: production
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+          example: '2026-05-02T10:00:00Z'
+    ProfilePrompts:
+      title: ProfilePrompts
+      description: >-
+        Prompts visible to one target profile, read live from its provider.
+        Only LITELLM profiles with a gateway expose prompts; other profiles
+        return status UNKNOWN.
+      type: object
+      additionalProperties: false
+      required: [profile, status, prompts]
+      properties:
+        profile:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: gateway
+        status:
+          $ref: ../catalog/components.yml#/components/schemas/ModelAvailabilityStatus
+        detail:
+          description: Safe explanation when the registry is unavailable or unknown.
+          type: string
+          maxLength: 1000
+          nullable: true
+          example: The gateway rejected the request.
+        prompts:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/RemotePromptDescriptor'
+    RemotePrompt:
+      title: RemotePrompt
+      description: >-
+        One prompt read live from the provider of a target profile. template is
+        null when the provider does not expose the raw template.
+      type: object
+      additionalProperties: false
+      required: [profile, id, version]
+      properties:
+        profile:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: gateway
+        id:
+          $ref: '#/components/schemas/RemotePromptIdentifier'
+        version:
+          type: integer
+          minimum: 1
+          example: 2
+        promptType:
+          type: string
+          maxLength: 100
+          nullable: true
+          example: dotprompt
+        template:
+          type: string
+          maxLength: 200000
+          nullable: true
+          example: 'System: You are a support agent helping {{customerName}}.'
+        environments:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            maxLength: 100
+          example: [production]

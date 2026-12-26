@@ -444,11 +444,13 @@ components:
         summary:
           $ref: '#/components/schemas/ComparisonSummary'
         metrics:
+          description: Metrics scored in either run, in the order of the candidate scorecard followed by metrics only present in the baseline.
           type: array
-          maxItems: 50
+          maxItems: 200
           items:
             $ref: '#/components/schemas/MetricComparison'
         cases:
+          description: Cases of either run ordered by change (REGRESSION, IMPROVEMENT, REMOVED, ADDED, UNCHANGED) and then by case id. Only the first 10000 are listed; regressions and improvements count every case.
           type: array
           maxItems: 10000
           items:

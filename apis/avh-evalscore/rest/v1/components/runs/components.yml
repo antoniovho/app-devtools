@@ -169,6 +169,96 @@ components:
           maxLength: 5000
           nullable: true
           example: The judge provider could not complete the request.
+        decisionAudit:
+          description: >-
+            Per-decision verdicts of a DECISION_QUALITY metric, in trace order.
+            Absent for other metric kinds.
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/DecisionAuditEntry'
+    DecisionVerdict:
+      title: DecisionVerdict
+      description: >-
+        Judge verdict on one agent decision. The DECISION_QUALITY score is the
+        mean of OPTIMAL 1, ACCEPTABLE 0.7, SUBOPTIMAL 0.3 and WRONG 0.
+      type: string
+      enum: [OPTIMAL, ACCEPTABLE, SUBOPTIMAL, WRONG]
+      example: OPTIMAL
+    DecisionAuditEntry:
+      title: DecisionAuditEntry
+      description: Judge assessment of one MODEL step that requested tools or gave the final answer.
+      type: object
+      additionalProperties: false
+      required: [stepId, availableTools, chosenAction, verdict, reason]
+      properties:
+        stepId:
+          description: Identifier of the audited MODEL step in the target trace.
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: model-1
+        availableTools:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            maxLength: 255
+          example: [get_order_status, cancel_order]
+        chosenAction:
+          description: The tool calls requested by the step, or its final answer.
+          type: string
+          maxLength: 5000
+          example: get_order_status({"orderId":"A-1001"})
+        verdict:
+          $ref: '#/components/schemas/DecisionVerdict'
+        betterAlternative:
+          description: A better action, when the verdict is not OPTIMAL.
+          type: string
+          maxLength: 5000
+          nullable: true
+        reason:
+          type: string
+          maxLength: 5000
+          example: The order status is needed before answering.
+    EfficiencyReport:
+      title: EfficiencyReport
+      description: >-
+        Deterministic efficiency of the target trace. A redundant tool call
+        repeats an earlier call with the same name and arguments; a loop is a
+        run of consecutive repetitions of the same tool-call sequence.
+        latencyMs spans from the first step start to the last step end.
+      type: object
+      additionalProperties: false
+      required: [modelCalls, toolCalls, redundantToolCalls, loopsDetected, totalTokens, latencyMs]
+      properties:
+        modelCalls:
+          type: integer
+          minimum: 0
+        toolCalls:
+          type: integer
+          minimum: 0
+        redundantToolCalls:
+          type: integer
+          minimum: 0
+        loopsDetected:
+          type: integer
+          minimum: 0
+        totalTokens:
+          type: integer
+          minimum: 0
+        costUsd:
+          type: number
+          minimum: 0
+          nullable: true
+        latencyMs:
+          type: integer
+          minimum: 0
+        ttftMs:
+          description: Time to first token of the first MODEL step, when reported.
+          type: integer
+          minimum: 0
+          nullable: true
     TraceStepStatus:
       title: TraceStepStatus
       description: Whether the step succeeded or failed.
@@ -422,6 +512,8 @@ components:
           $ref: '#/components/schemas/EvaluationTrace'
         trajectory:
           $ref: '#/components/schemas/TrajectoryCheck'
+        efficiency:
+          $ref: '#/components/schemas/EfficiencyReport'
         usage:
           $ref: '#/components/schemas/ResultUsage'
         createdAt:

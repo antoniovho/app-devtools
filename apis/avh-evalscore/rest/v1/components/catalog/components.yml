@@ -19,7 +19,7 @@ components:
       title: MetricFamily
       description: Group of quality questions a metric answers.
       type: string
-      enum: [RESPONSE, SAFETY, CONVERSATION]
+      enum: [RESPONSE, SAFETY, CONVERSATION, AGENT]
       example: RESPONSE
     MetricParameterType:
       title: MetricParameterType

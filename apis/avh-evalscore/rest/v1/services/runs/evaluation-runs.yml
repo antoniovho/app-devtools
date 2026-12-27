@@ -29,7 +29,19 @@ post:
   operationId: scheduleEvaluationRun
   tags: [Evaluation Runs]
   summary: Schedule an evaluation run
-  description: Captures the current evaluation definition and schedules it for asynchronous processing.
+  description: >-
+    Captures the current evaluation definition and schedules it for asynchronous processing.
+    An optional promptRef overrides the prompt only in this run's snapshot and is resolved
+    and pinned before scheduling. The evaluation is never modified. The override requires
+    a LITELLM target (422 otherwise); unknown LOCAL prompts/versions or missing template
+    variables return 422 and provider failures return 502. Without an override, existing
+    bodyless scheduling is unchanged.
+  requestBody:
+    required: false
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/runs/components.yml#/components/schemas/ScheduleEvaluationRunRequest
   parameters:
     - $ref: ../../components/common/components.yml#/components/parameters/EvaluationId
   responses:

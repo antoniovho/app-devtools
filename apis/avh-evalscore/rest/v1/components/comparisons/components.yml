@@ -33,7 +33,8 @@ components:
       title: LatencyPercentiles
       description: >-
         Percentiles of the per-attempt trace latency in milliseconds, using
-        linear interpolation. Null when no attempt reported a latency.
+        linear interpolation. The containing latencyMs property is omitted
+        when no attempt reported a latency.
       type: object
       additionalProperties: false
       required: [p50, p95]
@@ -424,7 +425,7 @@ components:
       title: RunComparison
       description: >-
         Comparison of a candidate run against a baseline run of the same
-        evaluation. gate is null when the evaluation has no gate policy.
+        evaluation. gate is omitted when the evaluation has no gate policy.
       type: object
       additionalProperties: false
       required:

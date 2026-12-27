@@ -1,0 +1,60 @@
+get:
+  operationId: listPrompts
+  tags: [Prompts]
+  summary: List prompts
+  description: Returns a paginated list of prompts in the local registry.
+  parameters:
+    - $ref: ../../components/common/components.yml#/components/parameters/Offset
+    - $ref: ../../components/common/components.yml#/components/parameters/Limit
+    - $ref: ../../components/common/components.yml#/components/parameters/Order
+    - $ref: ../../components/prompts/components.yml#/components/parameters/PromptSortBy
+    - $ref: ../../components/prompts/components.yml#/components/parameters/PromptName
+  responses:
+    '200':
+      description: Prompts
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/prompts/components.yml#/components/schemas/PromptListResponse
+    '400':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/BadRequest400
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500
+post:
+  operationId: createPrompt
+  tags: [Prompts]
+  summary: Create a prompt
+  description: Creates a prompt with a unique name and its immutable version 1.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/prompts/components.yml#/components/schemas/CreatePromptRequest
+  responses:
+    '201':
+      description: Prompt created
+      headers:
+        Location:
+          required: true
+          schema:
+            type: string
+            format: uri-reference
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/prompts/components.yml#/components/schemas/Prompt
+    '400':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/BadRequest400
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '409':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Conflict409
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500

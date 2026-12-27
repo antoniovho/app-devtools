@@ -12,7 +12,7 @@ to consumer repositories.
 
 - Root document: `openapi-rest.yml`
 - API metadata: `metadata.yml`
-- Current version: `0.4.0`
+- Current version: `0.5.0`
 - Base path: `/v1`
 - Local server: `http://localhost:8080`
 - Authentication: Bearer JWT (`bearerAuth`)
@@ -26,7 +26,8 @@ contract before distributing it or passing it to code generators.
 | --------------- | ------------------------------------------------------------- |
 | Evaluations     | Scorecard-based evaluation definitions, single-turn, multi-turn, and trajectory cases, plus JSONL case import/export. |
 | Evaluation Runs | Asynchronous runs, immutable result attempts, and cancellation requests. |
-| Catalog         | Supported metrics and configured judge and target profiles with their live model catalogues. |
+| Prompts         | Local registry of prompts with immutable, versioned message templates. |
+| Catalog         | Supported metrics and configured judge and target profiles with their live model and prompt catalogues. |
 | Health          | Unauthenticated liveness and readiness probes. |
 
 All operations except the health probes are secured by the global Bearer JWT requirement. Error responses
@@ -110,6 +111,34 @@ includes a `decisionAudit` with a verdict per step (`OPTIMAL`, `ACCEPTABLE`,
 `GET /v1/catalog/metrics` lists the case kinds, fields and parameters each
 metric needs.
 
+## Prompts
+
+`POST /v1/prompts` creates a prompt with a unique name (`409` on conflict) and
+its version 1. `POST /v1/prompts/{promptId}/versions` appends an immutable
+version with the next number; `PATCH` only changes the name and description.
+Each version holds ordered template messages (`system`, `user`, `assistant`)
+with `{{variable}}` placeholders, the derived `variables`, an `origin`
+(`MANUAL`, `OPTIMIZER`, `IMPORTED`), optional notes, the author (token subject)
+and the `contentSha256` of the canonical messages.
+
+A `LITELLM` target may reference a prompt with `prompt`
+(`source`, `promptId`, optional `version`):
+
+- `LOCAL`: Evalscore renders the template with the case `variables` (values
+  that are not strings are rendered as JSON) and sends its messages before the
+  case messages. Scheduling a run fails with `422` when a case lacks a
+  template variable.
+- `LITELLM`: the gateway of the target profile applies the prompt with the
+  pinned version and the case variables. Scheduling fails with `502` when the
+  gateway cannot resolve it.
+
+Without `version`, the latest version is resolved when the run is scheduled.
+Every run records the resolved version, content and hash in `promptSnapshot`,
+so results stay traceable to the exact prompt even if new versions appear.
+`GET /v1/catalog/target-profiles/{targetKind}/{profileName}/prompts` and
+`.../prompts/{promptId}` browse the gateway registry read-only; profiles that
+cannot expose prompts return status `UNKNOWN`.
+
 ## Evaluation Case JSONL
 
 `POST /v1/evaluations/{evaluationId}/cases:import` atomically appends cases from
@@ -157,9 +186,9 @@ npx --yes @redocly/cli@1.34.20 lint apis/avh-evalscore/rest/openapi-rest.yml
 
 npx --yes @redocly/cli@1.34.20 bundle \
   apis/avh-evalscore/rest/openapi-rest.yml \
-  --output /tmp/avh-evalscore-api-0.4.0.yml
+  --output /tmp/avh-evalscore-api-0.5.0.yml
 
-openapi-generator-cli validate -i /tmp/avh-evalscore-api-0.4.0.yml
+openapi-generator-cli validate -i /tmp/avh-evalscore-api-0.5.0.yml
 ```
 
 The bundle is a single OpenAPI YAML document with resolved references. It is not

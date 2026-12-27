@@ -3,7 +3,7 @@ openapi: 3.0.3
 info:
   title: AVH Evalscore
   description: API for authoring and executing reproducible LLM evaluations.
-  version: 0.4.0
+  version: 0.5.0
   contact:
     name: Antonio Velasco Horcajada
     email: avelasco.horcajada@knowmadmood.com
@@ -15,8 +15,10 @@ tags:
     description: Evaluation suite and case authoring.
   - name: Evaluation Runs
     description: Asynchronous evaluation execution and immutable results.
+  - name: Prompts
+    description: Local registry of versioned prompt templates.
   - name: Catalog
-    description: Supported metrics and configured judge and target profiles.
+    description: Supported metrics, configured judge and target profiles, and remote prompts.
   - name: Health
     description: Unauthenticated liveness and readiness probes.
 paths:
@@ -44,6 +46,14 @@ paths:
     $ref: v1/services/runs/evaluation-run-result-trace.yml
   /v1/evaluation-runs/{runId}/cancellations:
     $ref: v1/services/runs/evaluation-run-cancellations.yml
+  /v1/prompts:
+    $ref: v1/services/prompts/prompts.yml
+  /v1/prompts/{promptId}:
+    $ref: v1/services/prompts/prompt-detail.yml
+  /v1/prompts/{promptId}/versions:
+    $ref: v1/services/prompts/prompt-versions.yml
+  /v1/prompts/{promptId}/versions/{version}:
+    $ref: v1/services/prompts/prompt-version-detail.yml
   /v1/catalog/metrics:
     $ref: v1/services/catalog/metrics.yml
   /v1/catalog/judge-profiles:
@@ -54,6 +64,10 @@ paths:
     $ref: v1/services/catalog/target-profiles.yml
   /v1/catalog/target-profiles/{targetKind}/{profileName}/models:
     $ref: v1/services/catalog/target-profile-models.yml
+  /v1/catalog/target-profiles/{targetKind}/{profileName}/prompts:
+    $ref: v1/services/catalog/target-profile-prompts.yml
+  /v1/catalog/target-profiles/{targetKind}/{profileName}/prompts/{promptId}:
+    $ref: v1/services/catalog/target-profile-prompt-detail.yml
   /health/live:
     $ref: v1/services/health/live.yml
   /health/ready:

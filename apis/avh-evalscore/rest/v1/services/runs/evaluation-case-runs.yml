@@ -59,3 +59,5 @@ post:
       $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
     '500':
       $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500
+    '502':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/BadGateway502

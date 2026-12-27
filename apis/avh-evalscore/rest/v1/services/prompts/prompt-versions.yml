@@ -1,0 +1,63 @@
+get:
+  operationId: listPromptVersions
+  tags: [Prompts]
+  summary: List prompt versions
+  description: Returns a paginated list of the versions of a prompt sorted by version number.
+  parameters:
+    - $ref: ../../components/prompts/components.yml#/components/parameters/PromptId
+    - $ref: ../../components/common/components.yml#/components/parameters/Offset
+    - $ref: ../../components/common/components.yml#/components/parameters/Limit
+    - $ref: ../../components/common/components.yml#/components/parameters/Order
+  responses:
+    '200':
+      description: Prompt versions
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/prompts/components.yml#/components/schemas/PromptVersionListResponse
+    '400':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/BadRequest400
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500
+post:
+  operationId: createPromptVersion
+  tags: [Prompts]
+  summary: Create a prompt version
+  description: Appends an immutable version with the next version number to a prompt.
+  parameters:
+    - $ref: ../../components/prompts/components.yml#/components/parameters/PromptId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/prompts/components.yml#/components/schemas/CreatePromptVersionRequest
+  responses:
+    '201':
+      description: Prompt version created
+      headers:
+        Location:
+          required: true
+          schema:
+            type: string
+            format: uri-reference
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/prompts/components.yml#/components/schemas/PromptVersion
+    '400':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/BadRequest400
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500

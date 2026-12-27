@@ -1,0 +1,22 @@
+get:
+  operationId: getExperiment
+  tags: [Experiments]
+  summary: Get an experiment
+  description: Returns an experiment with the current status of its variant runs and arena.
+  parameters:
+    - $ref: ../../components/experiments/components.yml#/components/parameters/ExperimentId
+  responses:
+    '200':
+      description: Experiment
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/experiments/components.yml#/components/schemas/Experiment
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500

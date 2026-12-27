@@ -12,7 +12,7 @@ to consumer repositories.
 
 - Root document: `openapi-rest.yml`
 - API metadata: `metadata.yml`
-- Current version: `0.5.0`
+- Current version: `0.6.0`
 - Base path: `/v1`
 - Local server: `http://localhost:8080`
 - Authentication: Bearer JWT (`bearerAuth`)
@@ -26,6 +26,8 @@ contract before distributing it or passing it to code generators.
 | --------------- | ------------------------------------------------------------- |
 | Evaluations     | Scorecard-based evaluation definitions, single-turn, multi-turn, and trajectory cases, plus JSONL case import/export. |
 | Evaluation Runs | Asynchronous runs, immutable result attempts, and cancellation requests. |
+| Experiments     | Multi-variant experiments over one evaluation dataset and their statistical leaderboard. |
+| Comparisons     | Evaluation baselines, run-to-run comparisons and quality gate policies. |
 | Prompts         | Local registry of prompts with immutable, versioned message templates. |
 | Catalog         | Supported metrics and configured judge and target profiles with their live model and prompt catalogues. |
 | Health          | Unauthenticated liveness and readiness probes. |
@@ -139,6 +141,52 @@ so results stay traceable to the exact prompt even if new versions appear.
 `.../prompts/{promptId}` browse the gateway registry read-only; profiles that
 cannot expose prompts return status `UNKNOWN`.
 
+## Experiments
+
+`POST /v1/experiments` runs the cases and scorecard of one evaluation once per
+variant (2 to 10 named targets) and returns `202`. `baselineVariant` names the
+reference variant; `repetitions` overrides the evaluation repetitions (1 to 10).
+Each variant gets its own run, so prompts are pinned and snapshotted exactly as
+in a regular run. The optional `arena.criteria` adds a pairwise arena judged by
+the scorecard judge (required): once every run is terminal, the judge picks the
+best output among the variants for each case and attempt. `status` is derived
+from the runs and the arena (`RUNNING`, `COMPLETED`, `FAILED`).
+
+`GET /v1/experiments/{experimentId}/leaderboard` returns `409` while the
+experiment is running. For each variant it reports:
+
+- attempt counts, pass rate, `passAtK` and `passHatK` (`k` = repetitions);
+  `ERROR` attempts count as not passed;
+- mean score and per-metric means with 95% percentile bootstrap intervals over
+  cases (1,000 resamples, seed derived from the experiment id, so the response
+  is reproducible); `ERROR` attempts are excluded from scores;
+- mean and total target cost, and p50/p95 trace latency;
+- Bradley-Terry Elo (`ratingSource` `ARENA` or per-case `SCORE` duels),
+  wins/losses/ties and Pareto membership over score, cost and latency;
+- `comparison`: paired bootstrap of the score delta against the baseline with
+  interval, p-value and significance (null for the baseline);
+- `toolConfusion`: expected versus chosen tool counts for cases with
+  `expectedTools`.
+
+## Comparisons and Gates
+
+`PUT /v1/evaluations/{evaluationId}/baseline` stores a `COMPLETED` run of the
+same evaluation as reference (`409` if not completed, `422` if it belongs to
+another evaluation). `PUT .../gate-policy` stores the quality gate:
+`minPassRate`, `maxScoreDrop` (absolute), `maxCostIncrease` (relative),
+`requiredMetrics` (must pass in every counted attempt) and `errorPolicy`
+(`FAIL` counts `ERROR` attempts as failures, `EXCLUDE` ignores them). Both
+resources support `GET` and `DELETE`.
+
+`GET /v1/evaluation-runs/{runId}/comparison` compares a run with
+`baselineRunId` or, by default, the evaluation baseline. It returns both run
+statistics and deltas, per-metric and per-case changes (`REGRESSION`,
+`IMPROVEMENT`, `UNCHANGED`, `ADDED`, `REMOVED`), the paired bootstrap
+significance and the gate verdict when a policy exists.
+`GET /v1/evaluation-runs/{runId}/gate` returns `PASS` or `FAIL` with one check
+per rule; checks that cannot be evaluated (no baseline, unknown cost) are
+`SKIPPED` and do not fail the gate.
+
 ## Evaluation Case JSONL
 
 `POST /v1/evaluations/{evaluationId}/cases:import` atomically appends cases from
@@ -186,9 +234,9 @@ npx --yes @redocly/cli@1.34.20 lint apis/avh-evalscore/rest/openapi-rest.yml
 
 npx --yes @redocly/cli@1.34.20 bundle \
   apis/avh-evalscore/rest/openapi-rest.yml \
-  --output /tmp/avh-evalscore-api-0.5.0.yml
+  --output /tmp/avh-evalscore-api-0.6.0.yml
 
-openapi-generator-cli validate -i /tmp/avh-evalscore-api-0.5.0.yml
+openapi-generator-cli validate -i /tmp/avh-evalscore-api-0.6.0.yml
 ```
 
 The bundle is a single OpenAPI YAML document with resolved references. It is not

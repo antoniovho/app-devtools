@@ -1,0 +1,30 @@
+get:
+  operationId: compareEvaluationRun
+  tags: [Comparisons]
+  summary: Compare a run with a baseline
+  description: >-
+    Compares a run with another run of the same evaluation, by default its
+    baseline. Returns 409 when either run is not COMPLETED and 422 when there
+    is no baseline or the baseline belongs to another evaluation.
+  parameters:
+    - $ref: ../../components/common/components.yml#/components/parameters/RunId
+    - $ref: ../../components/comparisons/components.yml#/components/parameters/BaselineRunId
+  responses:
+    '200':
+      description: Run comparison
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/comparisons/components.yml#/components/schemas/RunComparison
+    '400':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/BadRequest400
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '409':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Conflict409
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500

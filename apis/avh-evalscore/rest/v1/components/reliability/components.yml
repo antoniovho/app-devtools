@@ -226,3 +226,35 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MetricCalibration'
+    EvaluationCalibration:
+      type: object
+      description: Calibration of the current evaluation scorecard using annotated
+        COMPLETED runs with exactly the same snapshotted scorecard. Incompatible historical
+        scorecards are excluded explicitly; runs without annotations are not included.
+      required:
+      - evaluationId
+      - runIds
+      - excludedRunIds
+      - metrics
+      properties:
+        evaluationId:
+          type: string
+          format: uuid
+        runIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Compatible annotated runs contributing evidence, ordered by
+            UUID.
+        excludedRunIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Annotated runs excluded because their status or snapshotted
+            scorecard is incompatible.
+        metrics:
+          type: array
+          items:
+            $ref: '#/components/schemas/MetricCalibration'

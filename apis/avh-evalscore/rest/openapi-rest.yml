@@ -28,6 +28,8 @@ tags:
   - name: Health
     description: Unauthenticated liveness and readiness probes.
 paths:
+  /v1/evaluations/{evaluationId}/calibration:
+    $ref: v1/services/reliability/evaluation-calibration.yml
   /v1/evaluation-runs/{runId}/reliability:
     $ref: v1/services/reliability/run-reliability.yml
   /v1/evaluation-runs/{runId}/calibration:

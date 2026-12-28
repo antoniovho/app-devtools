@@ -1,0 +1,260 @@
+components:
+  schemas:
+    AnnotationRequest:
+      type: object
+      description: At least one non-null passed or score is required. PUT replaces
+        the previous annotation including omitted fields.
+      properties:
+        passed: &id001
+          type: boolean
+          nullable: true
+          description: Explicit human pass/fail label. Not inferred from score.
+        score: &id002
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          nullable: true
+          description: Human score, independently optional.
+        comment: &id003
+          type: string
+          maxLength: 4000
+          nullable: true
+    Annotation:
+      type: object
+      description: Current human annotation for one result metric.
+      required:
+      - resultId
+      - metricId
+      - updatedAt
+      - passed
+      - score
+      - comment
+      properties:
+        resultId: &id004
+          type: string
+          format: uuid
+        metricId: &id005
+          type: string
+          minLength: 1
+          maxLength: 100
+        updatedAt:
+          type: string
+          format: date-time
+        passed: *id001
+        score: *id002
+        comment: *id003
+    CaseReliability:
+      type: object
+      description: Reliability of one case.
+      required:
+      - caseId
+      - attempts
+      - passed
+      - passAtK
+      - passHatK
+      properties:
+        caseId: *id004
+        attempts:
+          type: integer
+          minimum: 0
+          description: Persisted attempts including ERROR.
+        passed:
+          type: integer
+          minimum: 0
+          description: PASSED attempts.
+        passAtK:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          nullable: false
+          description: Probability of at least one success in k draws without replacement.
+        passHatK:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          nullable: false
+          description: Probability of all successes in k draws without replacement.
+    RunReliability:
+      type: object
+      description: Reliability for a COMPLETED run. ERROR attempts count as failures;
+        k greater than any case sample size is rejected (422). Cases ordered by UUID.
+      required:
+      - runId
+      - k
+      - passAtK
+      - passHatK
+      - cases
+      properties:
+        runId: *id004
+        k:
+          type: integer
+          minimum: 1
+        passAtK:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          nullable: true
+          description: Equal-weight mean across cases; null for an empty run.
+        passHatK:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          nullable: true
+          description: Equal-weight mean across cases; null for an empty run.
+        cases:
+          type: array
+          items:
+            $ref: '#/components/schemas/CaseReliability'
+    ConfusionMatrix:
+      type: object
+      description: Human labels are ground truth; judge verdicts are predictions.
+      required:
+      - truePositive
+      - falsePositive
+      - trueNegative
+      - falseNegative
+      properties:
+        truePositive:
+          type: integer
+          minimum: 0
+          description: Human pass, judge pass.
+        falsePositive:
+          type: integer
+          minimum: 0
+          description: Human fail, judge pass.
+        trueNegative:
+          type: integer
+          minimum: 0
+          description: Human fail, judge fail.
+        falseNegative:
+          type: integer
+          minimum: 0
+          description: Human pass, judge fail.
+    MetricCalibration:
+      type: object
+      description: Calibration for one snapshotted metric. Score-only annotations
+        contribute only to Spearman. Errored judge metrics are excluded, never labeled
+        as failures.
+      required:
+      - metricId
+      - annotations
+      - labeledPairs
+      - scoredPairs
+      - excluded
+      - confusion
+      - agreement
+      - cohenKappa
+      - spearman
+      - suggestedThreshold
+      - suggestedAgreement
+      properties:
+        metricId: *id005
+        annotations:
+          type: integer
+          minimum: 0
+          description: Current annotations.
+        labeledPairs:
+          type: integer
+          minimum: 0
+          description: Pairs with explicit human label and scored judge verdict.
+        scoredPairs:
+          type: integer
+          minimum: 0
+          description: Pairs with human and judge scores.
+        excluded:
+          type: integer
+          minimum: 0
+          description: Annotations excluded because the judge metric has no score.
+        confusion:
+          $ref: '#/components/schemas/ConfusionMatrix'
+        agreement:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          nullable: true
+          description: Observed agreement; null without labeled pairs.
+        cohenKappa:
+          type: number
+          format: double
+          minimum: -1
+          maximum: 1
+          nullable: true
+          description: Cohen kappa; null without labels or when expected agreement
+            is one.
+        spearman:
+          type: number
+          format: double
+          minimum: -1
+          maximum: 1
+          nullable: true
+          description: Spearman rank correlation with average ties; null with fewer
+            than two scores or zero rank variance.
+        suggestedThreshold:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          nullable: true
+          description: Threshold maximizing agreement with explicit human labels using
+            score >= threshold. Candidates are 0, 1, configured threshold, observed
+            scores and their next representable float toward 1. Ties prefer nearest
+            configured threshold then lowest. Null without labeled pairs. Advisory
+            only; does not mutate the scorecard.
+        suggestedAgreement:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          nullable: true
+          description: Agreement at suggested threshold; null without labeled pairs.
+    RunCalibration:
+      type: object
+      description: Calibration for all metrics in snapshot order, including metrics
+        without annotations. Uses only current annotations belonging to this run.
+      required:
+      - runId
+      - metrics
+      properties:
+        runId: *id004
+        metrics:
+          type: array
+          items:
+            $ref: '#/components/schemas/MetricCalibration'
+    EvaluationCalibration:
+      type: object
+      description: Calibration of the current evaluation scorecard using annotated
+        COMPLETED runs with exactly the same snapshotted scorecard. Incompatible historical
+        scorecards are excluded explicitly; runs without annotations are not included.
+      required:
+      - evaluationId
+      - runIds
+      - excludedRunIds
+      - metrics
+      properties:
+        evaluationId:
+          type: string
+          format: uuid
+        runIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Compatible annotated runs contributing evidence, ordered by
+            UUID.
+        excludedRunIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Annotated runs excluded because their status or snapshotted
+            scorecard is incompatible.
+        metrics:
+          type: array
+          items:
+            $ref: '#/components/schemas/MetricCalibration'

@@ -1,0 +1,26 @@
+get:
+  operationId: getEvaluationCalibration
+  tags:
+  - Reliability
+  summary: Get evaluation judge calibration
+  description: Aggregate current human annotations from COMPLETED runs whose immutable
+    scorecard equals the current evaluation scorecard. Excluded historical run IDs
+    are returned explicitly. Unknown evaluation returns 404. No annotations produces
+    empty statistics for every configured metric. Suggestions never change the scorecard.
+  parameters:
+  - $ref: ../../components/common/components.yml#/components/parameters/EvaluationId
+  responses:
+    '200':
+      description: Evaluation calibration
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/reliability/components.yml#/components/schemas/EvaluationCalibration
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500

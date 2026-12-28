@@ -1,0 +1,99 @@
+get:
+  operationId: getResultAnnotation
+  tags:
+  - Reliability
+  summary: Get a human annotation
+  description: Requires a COMPLETED run (otherwise 409). Unknown run, result or metric
+    returns 404. Result must belong to run. Errored metrics may be annotated but are
+    excluded from calibration. Missing annotation returns 404.
+  parameters:
+  - $ref: ../../components/common/components.yml#/components/parameters/RunId
+  - &id001
+    $ref: ../../components/common/components.yml#/components/parameters/ResultId
+  - &id002
+    name: metricId
+    in: path
+    required: true
+    schema:
+      type: string
+      minLength: 1
+      maxLength: 100
+    description: Metric identifier in the result.
+  responses:
+    '200':
+      description: Get a human annotation
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/reliability/components.yml#/components/schemas/Annotation
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '409':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Conflict409
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500
+put:
+  operationId: setResultAnnotation
+  tags:
+  - Reliability
+  summary: Replace a human annotation
+  description: Requires a COMPLETED run (otherwise 409). Unknown run, result or metric
+    returns 404. Result must belong to run. Errored metrics may be annotated but are
+    excluded from calibration. At least one non-null passed or score is required (422).
+    One current annotation per result and metric; last write wins.
+  parameters:
+  - $ref: ../../components/common/components.yml#/components/parameters/RunId
+  - *id001
+  - *id002
+  responses:
+    '200':
+      description: Replace a human annotation
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/reliability/components.yml#/components/schemas/Annotation
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '409':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Conflict409
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/reliability/components.yml#/components/schemas/AnnotationRequest
+delete:
+  operationId: deleteResultAnnotation
+  tags:
+  - Reliability
+  summary: Delete a human annotation
+  description: Requires a COMPLETED run (otherwise 409). Unknown run, result or metric
+    returns 404. Result must belong to run. Errored metrics may be annotated but are
+    excluded from calibration. Missing annotation returns 404.
+  parameters:
+  - $ref: ../../components/common/components.yml#/components/parameters/RunId
+  - *id001
+  - *id002
+  responses:
+    '204':
+      description: Delete a human annotation
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '409':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Conflict409
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500

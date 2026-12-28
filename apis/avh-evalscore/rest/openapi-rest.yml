@@ -3,7 +3,7 @@ openapi: 3.0.3
 info:
   title: AVH Evalscore
   description: API for authoring and executing reproducible LLM evaluations.
-  version: 0.6.0
+  version: 0.7.0
   contact:
     name: Antonio Velasco Horcajada
     email: avelasco.horcajada@knowmadmood.com
@@ -19,6 +19,8 @@ tags:
     description: Multi-variant experiments and statistical leaderboards.
   - name: Comparisons
     description: Run baselines, run-to-run comparisons and quality gates.
+  - name: Reliability
+    description: Run reliability, human annotations and judge calibration.
   - name: Prompts
     description: Local registry of versioned prompt templates.
   - name: Catalog
@@ -26,6 +28,14 @@ tags:
   - name: Health
     description: Unauthenticated liveness and readiness probes.
 paths:
+  /v1/evaluations/{evaluationId}/calibration:
+    $ref: v1/services/reliability/evaluation-calibration.yml
+  /v1/evaluation-runs/{runId}/reliability:
+    $ref: v1/services/reliability/run-reliability.yml
+  /v1/evaluation-runs/{runId}/calibration:
+    $ref: v1/services/reliability/run-calibration.yml
+  /v1/evaluation-runs/{runId}/results/{resultId}/annotations/{metricId}:
+    $ref: v1/services/reliability/result-annotation.yml
   /v1/evaluations:
     $ref: v1/services/evaluations/evaluations.yml
   /v1/evaluations/{evaluationId}:

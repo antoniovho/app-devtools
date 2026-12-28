@@ -6,8 +6,8 @@ components:
       required: [traceId, output, trace]
       properties:
         traceId: {type: string, minLength: 1, maxLength: 255}
-        sessionId: {type: string, minLength: 1, maxLength: 255}
-        output: {type: string, minLength: 1}
+        sessionId: {type: string, nullable: true, minLength: 1, maxLength: 255}
+        output: {type: string, description: "Final textual response; empty when none was produced."}
         trace:
           $ref: ../runs/components.yml#/components/schemas/EvaluationTrace
     StandardLoggingEvent:

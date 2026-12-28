@@ -270,3 +270,12 @@ independent assessment of generalization.
 
 This change is stacked on phase 7 (PR #98). Review/merge phases 6, 7, then 8;
 no release is required for local contract generation during review.
+
+## Phase 9: imported traces
+
+Contract 0.9.0 adds normalized or LiteLLM generic_api chat completion ingestion,
+immutable per-batch grouping and content-based deduplication, filtered reads, and
+case-to-trace bindings for offline runs. JWT is accepted throughout; an ingestion
+key optionally authorizes POST /v1/traces only. Replayed runs expose executionMode
+and traceBindings, use one attempt per case and never invoke the target. Judge-based
+metrics still require a judge. Failed or empty final responses become ERROR results.

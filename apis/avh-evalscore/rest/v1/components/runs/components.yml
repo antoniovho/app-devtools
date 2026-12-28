@@ -50,6 +50,15 @@ components:
       schema:
         $ref: '#/components/schemas/EvaluationResultScore'
   schemas:
+    ScheduleEvaluationRunRequest:
+      type: object
+      description: >-
+        Optional per-run overrides. Omitting the body or sending an empty object
+        preserves the current evaluation definition. Overrides never update the
+        shared evaluation or any previous run.
+      properties:
+        promptRef:
+          $ref: ../prompts/components.yml#/components/schemas/PromptRef
     EvaluationRunStatus:
       title: EvaluationRunStatus
       description: >-

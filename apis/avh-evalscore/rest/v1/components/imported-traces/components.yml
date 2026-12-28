@@ -1,0 +1,95 @@
+components:
+  schemas:
+    NormalizedTraceImport:
+      type: object
+      additionalProperties: false
+      required: [traceId, output, trace]
+      properties:
+        traceId: {type: string, minLength: 1, maxLength: 255}
+        sessionId: {type: string, nullable: true, minLength: 1, maxLength: 255}
+        output: {type: string, description: "Final textual response; empty when none was produced."}
+        trace:
+          $ref: ../runs/components.yml#/components/schemas/EvaluationTrace
+    StandardLoggingEvent:
+      type: object
+      description: LiteLLM generic_api event. Additional provider fields are accepted but not retained. Timestamps are Unix seconds. Chat-completion response choices are required for successful events; failed events preserve error evidence.
+      required: [id, startTime, endTime, status]
+      properties:
+        id: {type: string, minLength: 1, maxLength: 100}
+        trace_id: {type: string, nullable: true, maxLength: 255}
+        session_id: {type: string, nullable: true, maxLength: 255}
+        startTime: {type: number}
+        endTime: {type: number}
+        status: {type: string, enum: [success, failure]}
+        model: {type: string}
+        response_cost: {type: number, minimum: 0, nullable: true}
+        prompt_tokens: {type: integer, minimum: 0}
+        completion_tokens: {type: integer, minimum: 0}
+        total_tokens: {type: integer, minimum: 0}
+        completionStartTime: {type: number, nullable: true}
+        messages:
+          description: Chat messages, either structured or JSON encoded.
+          oneOf:
+          - type: string
+          - type: array
+            items: {type: object, additionalProperties: true}
+          - {type: object, nullable: true, additionalProperties: true}
+        response:
+          description: Chat completion response, either structured or JSON encoded.
+          oneOf:
+          - type: string
+          - {type: object, nullable: true, additionalProperties: true}
+        error_str: {type: string, nullable: true}
+    ImportTracesRequest:
+      oneOf:
+      - $ref: '#/components/schemas/NormalizedTraceImport'
+      - type: array
+        minItems: 1
+        maxItems: 100
+        items:
+          $ref: '#/components/schemas/StandardLoggingEvent'
+    ImportedTrace:
+      type: object
+      required: [id, traceId, output, trace, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        traceId: {type: string}
+        sessionId: {type: string, nullable: true}
+        output: {type: string}
+        trace:
+          $ref: ../runs/components.yml#/components/schemas/EvaluationTrace
+        createdAt: {type: string, format: date-time}
+    ImportTracesResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportedTrace'
+    ImportedTraceListResponse:
+      allOf:
+      - $ref: '#/components/schemas/ImportTracesResponse'
+      - type: object
+        required: [pagination]
+        properties:
+          pagination:
+            $ref: ../common/components.yml#/components/schemas/Pagination
+    TraceCaseBinding:
+      type: object
+      additionalProperties: false
+      required: [caseId, traceId]
+      properties:
+        caseId: {type: string, format: uuid}
+        traceId: {type: string, format: uuid}
+    ScheduleTraceRunRequest:
+      type: object
+      additionalProperties: false
+      required: [bindings]
+      properties:
+        bindings:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/TraceCaseBinding'

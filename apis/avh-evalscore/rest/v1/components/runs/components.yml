@@ -429,6 +429,15 @@ components:
           $ref: ../evaluations/components.yml#/components/schemas/Evaluation
         promptSnapshot:
           $ref: ../prompts/components.yml#/components/schemas/PromptSnapshot
+        executionMode:
+          type: string
+          enum: [ACTIVE, IMPORTED]
+          default: ACTIVE
+          description: IMPORTED evaluates pinned external evidence without executing the target.
+        traceBindings:
+          type: array
+          items:
+            $ref: ../imported-traces/components.yml#/components/schemas/TraceCaseBinding
         createdAt:
           type: string
           format: date-time

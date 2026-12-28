@@ -1,0 +1,24 @@
+get:
+  operationId: getImportedTrace
+  tags: [Imported Traces]
+  summary: Get imported trace
+  description: Returns complete imported evidence.
+  parameters:
+  - {name: traceId, in: path, required: true, schema: {type: string, format: uuid}}
+  responses:
+    '200':
+      description: Operation completed or accepted.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/imported-traces/components.yml#/components/schemas/ImportedTrace
+    '400':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/BadRequest400
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500

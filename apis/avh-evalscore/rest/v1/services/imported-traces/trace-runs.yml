@@ -1,0 +1,34 @@
+post:
+  operationId: scheduleTraceRun
+  tags: [Imported Traces]
+  summary: Schedule trace run
+  description: Pins selected cases and imported evidence with the current scorecard. Each case must belong to this evaluation and appear once. Runs exactly one attempt per binding regardless of evaluation repetitions. Uses existing run lifecycle, results and cancellation. Never checks or invokes the target or resolves its prompt; judge access remains necessary for judge-based metrics. Failed external executions and empty final textual responses produce ERROR results with evidence retained. Returns 404 for missing cases or traces and 422 for invalid bindings.
+  parameters:
+  - {name: evaluationId, in: path, required: true, schema: {type: string, format: uuid}}
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/imported-traces/components.yml#/components/schemas/ScheduleTraceRunRequest
+  responses:
+    '202':
+      description: Run scheduled.
+      headers:
+        Location:
+          description: URL of the scheduled evaluation run.
+          schema: {type: string}
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/runs/components.yml#/components/schemas/EvaluationRun
+    '400':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/BadRequest400
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500

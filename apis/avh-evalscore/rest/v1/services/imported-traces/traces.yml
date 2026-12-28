@@ -1,0 +1,58 @@
+post:
+  operationId: importTraces
+  tags: [Imported Traces]
+  summary: Import traces
+  description: Atomically imports a normalized trace or a LiteLLM generic_api batch. Events are grouped within the request by trace_id, falling back to session_id and then id. Groups are immutable; later batches create separate snapshots retrievable by traceId/sessionId. Identical normalized evidence is deduplicated. Different content creates a new snapshot. Accepts chat completion events only, with a maximum body size of 5 MiB. Never invokes a provider. Unknown provider metadata and credentials are discarded.
+  security:
+  - bearerAuth: []
+  - ingestionKey: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/imported-traces/components.yml#/components/schemas/ImportTracesRequest
+  responses:
+    '200':
+      description: Operation completed or accepted.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/imported-traces/components.yml#/components/schemas/ImportTracesResponse
+    '400':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/BadRequest400
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500
+get:
+  operationId: listImportedTraces
+  tags: [Imported Traces]
+  summary: List imported traces
+  description: Lists imported snapshots ordered by creation time and UUID descending.
+  parameters:
+  - $ref: ../../components/common/components.yml#/components/parameters/Offset
+  - $ref: ../../components/common/components.yml#/components/parameters/Limit
+  - {name: traceId, in: query, schema: {type: string, maxLength: 255}}
+  - {name: sessionId, in: query, schema: {type: string, maxLength: 255}}
+  responses:
+    '200':
+      description: Operation completed or accepted.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/imported-traces/components.yml#/components/schemas/ImportedTraceListResponse
+    '400':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/BadRequest400
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500

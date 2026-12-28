@@ -3,7 +3,7 @@ openapi: 3.0.3
 info:
   title: AVH Evalscore
   description: API for authoring and executing reproducible LLM evaluations.
-  version: 0.8.0
+  version: 0.9.0
   contact:
     name: Antonio Velasco Horcajada
     email: avelasco.horcajada@knowmadmood.com
@@ -11,6 +11,8 @@ servers:
   - url: http://localhost:8080
     description: Local development server
 tags:
+  - name: Imported Traces
+    description: Immutable imported evidence and offline evaluation runs.
   - name: Prompt Optimizations
     description: Durable GEPA jobs and candidate experiments.
   - name: Evaluations
@@ -108,8 +110,19 @@ paths:
     $ref: v1/services/optimizations/optimization-detail.yml
   /v1/prompt-optimizations/{optimizationId}/experiments:
     $ref: v1/services/optimizations/optimization-experiments.yml
+  /v1/traces:
+    $ref: v1/services/imported-traces/traces.yml
+  /v1/traces/{traceId}:
+    $ref: v1/services/imported-traces/trace-detail.yml
+  /v1/evaluations/{evaluationId}/trace-runs:
+    $ref: v1/services/imported-traces/trace-runs.yml
 components:
   securitySchemes:
+    ingestionKey:
+      type: apiKey
+      in: header
+      name: X-Evalscore-Ingestion-Key
+      description: Ingestion-only credential. Deployments may configure another header name.
     bearerAuth:
       type: http
       scheme: bearer

@@ -241,3 +241,32 @@ openapi-generator-cli validate -i /tmp/avh-evalscore-api-0.6.0.yml
 
 The bundle is a single OpenAPI YAML document with resolved references. It is not
 generated server code or a client library.
+
+
+### Phase 8 · prompt optimization (0.8.0)
+
+`POST /v1/prompt-optimizations` accepts `sourceRunId`, optional `metricIds`,
+`iterations` (1–10), `maxCandidates` (1–5), and `randomSeed`. The source run must
+be COMPLETED with a LOCAL prompt snapshot, a configured scorecard judge, and at
+least two distinct cases with failed selected metrics. GEPA reuses the captured
+target, cases and weighted scorecard; reflection and mutation use the configured
+judge. A remote registry reference must first be imported as a LOCAL prompt to
+make its message semantics explicit.
+
+Jobs progress PENDING → RUNNING → COMPLETED/FAILED. GET detail and paginated GET
+collection expose their status. The worker has a 30-minute execution deadline;
+expired claims can be recovered. Candidate versions are published atomically in
+a separate LOCAL prompt, with OPTIMIZER origin and preserved template variables.
+Invalid mutations are discarded without invoking the target or publishing a version.
+If no valid alternative survives, the base prompt is retained and explicitly reported
+by `changedFromBase: false`.
+No automatic promotion or improvement claim is made.
+
+`POST /v1/prompt-optimizations/{optimizationId}/experiments` accepts a name and
+optional repetitions (1–10). It schedules the original baseline and all candidates
+against the **full original dataset and scorecard**, regardless of later evaluation
+edits. This is a new experiment on each request; holdout data is still needed for an
+independent assessment of generalization.
+
+This change is stacked on phase 7 (PR #98). Review/merge phases 6, 7, then 8;
+no release is required for local contract generation during review.

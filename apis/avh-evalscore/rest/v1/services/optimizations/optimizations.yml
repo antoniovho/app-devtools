@@ -1,0 +1,76 @@
+get:
+  operationId: listPromptOptimizations
+  tags:
+  - Prompt Optimizations
+  summary: List prompt optimizations
+  description: Returns jobs ordered by creation time and UUID, with offset pagination.
+  responses:
+    '200':
+      description: List prompt optimizations
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/optimizations/components.yml#/components/schemas/PromptOptimizationListResponse
+    '400':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/BadRequest400
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500
+  parameters:
+  - $ref: ../../components/common/components.yml#/components/parameters/Offset
+  - $ref: ../../components/common/components.yml#/components/parameters/Limit
+  - $ref: ../../components/common/components.yml#/components/parameters/Order
+  - name: evaluationId
+    in: query
+    schema:
+      type: string
+      format: uuid
+    description: Filter by evaluation UUID.
+post:
+  operationId: createPromptOptimization
+  tags:
+  - Prompt Optimizations
+  summary: Queue prompt optimization
+  description: Queues GEPA using immutable snapshots from a COMPLETED run with a LOCAL
+    prompt and a scorecard judge. At least two distinct cases must have a failed selected
+    metric without metric errors. ERROR-only cases are excluded. Selected metric IDs
+    must exist in the source scorecard. No provider calls occur during the HTTP request.
+    The job has a 30-minute deadline. Candidates preserve template variables and are
+    atomically stored as versions of a new LOCAL prompt with OPTIMIZER origin; existing
+    prompts and evaluations are unchanged. GEPA may retain the base prompt, reported
+    by changedFromBase=false. A failed job publishes no candidates. Credentials and
+    provider error bodies are never exposed. Returns 422 for incompatible source evidence.
+  responses:
+    '202':
+      description: Queue prompt optimization
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/optimizations/components.yml#/components/schemas/PromptOptimization
+      headers:
+        Location:
+          required: true
+          schema:
+            type: string
+            format: uri-reference
+    '400':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/BadRequest400
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/optimizations/components.yml#/components/schemas/CreatePromptOptimizationRequest

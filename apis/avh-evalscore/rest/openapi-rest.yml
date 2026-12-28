@@ -3,7 +3,7 @@ openapi: 3.0.3
 info:
   title: AVH Evalscore
   description: API for authoring and executing reproducible LLM evaluations.
-  version: 0.7.0
+  version: 0.8.0
   contact:
     name: Antonio Velasco Horcajada
     email: avelasco.horcajada@knowmadmood.com
@@ -11,6 +11,8 @@ servers:
   - url: http://localhost:8080
     description: Local development server
 tags:
+  - name: Prompt Optimizations
+    description: Durable GEPA jobs and candidate experiments.
   - name: Evaluations
     description: Evaluation suite and case authoring.
   - name: Evaluation Runs
@@ -100,6 +102,12 @@ paths:
     $ref: v1/services/health/live.yml
   /health/ready:
     $ref: v1/services/health/ready.yml
+  /v1/prompt-optimizations:
+    $ref: v1/services/optimizations/optimizations.yml
+  /v1/prompt-optimizations/{optimizationId}:
+    $ref: v1/services/optimizations/optimization-detail.yml
+  /v1/prompt-optimizations/{optimizationId}/experiments:
+    $ref: v1/services/optimizations/optimization-experiments.yml
 components:
   securitySchemes:
     bearerAuth:

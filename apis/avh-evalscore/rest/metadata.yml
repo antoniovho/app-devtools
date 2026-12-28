@@ -6,11 +6,12 @@ api:
     - experiments
     - comparisons
     - reliability
+    - prompt-optimizations
     - prompts
     - catalog
     - health
   status: experimental
-  version: 0.7.0
+  version: 0.8.0
   type: application
   visibility: PUBLIC
   definition: openapi-rest.yml

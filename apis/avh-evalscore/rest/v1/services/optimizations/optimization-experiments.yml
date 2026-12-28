@@ -1,0 +1,47 @@
+post:
+  operationId: createOptimizationExperiment
+  tags:
+  - Prompt Optimizations
+  summary: Compare base prompt and candidates
+  description: Schedules a new experiment from a COMPLETED optimization, using the
+    original full case and evaluation snapshots. The baseline uses the original pinned
+    prompt; each candidate uses an OPTIMIZER version. Current evaluation edits do
+    not affect the experiment. Repeated requests create separate experiments. Returns
+    422 unless the job completed with candidates.
+  responses:
+    '202':
+      description: Compare base prompt and candidates
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/experiments/components.yml#/components/schemas/Experiment
+      headers:
+        Location:
+          required: true
+          schema:
+            type: string
+            format: uri-reference
+    '400':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/BadRequest400
+    '401':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/Unauthorized401
+    '404':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/NotFound404
+    '422':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/UnprocessableEntity422
+    '500':
+      $ref: ../../../../../commons/rest/v1/components/errors.yml#/components/responses/InternalServerError500
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/optimizations/components.yml#/components/schemas/CreateOptimizationExperimentRequest
+  parameters:
+  - name: optimizationId
+    in: path
+    required: true
+    description: UUID of the prompt optimization.
+    schema:
+      type: string
+      format: uuid

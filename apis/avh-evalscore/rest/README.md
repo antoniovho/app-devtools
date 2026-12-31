@@ -12,7 +12,7 @@ to consumer repositories.
 
 - Root document: `openapi-rest.yml`
 - API metadata: `metadata.yml`
-- Current version: `0.6.0`
+- Current version: `0.9.0`
 - Base path: `/v1`
 - Local server: `http://localhost:8080`
 - Authentication: Bearer JWT (`bearerAuth`)
@@ -234,9 +234,9 @@ npx --yes @redocly/cli@1.34.20 lint apis/avh-evalscore/rest/openapi-rest.yml
 
 npx --yes @redocly/cli@1.34.20 bundle \
   apis/avh-evalscore/rest/openapi-rest.yml \
-  --output /tmp/avh-evalscore-api-0.6.0.yml
+  --output /tmp/avh-evalscore-api-0.9.0.yml
 
-openapi-generator-cli validate -i /tmp/avh-evalscore-api-0.6.0.yml
+openapi-generator-cli validate -i /tmp/avh-evalscore-api-0.9.0.yml
 ```
 
 The bundle is a single OpenAPI YAML document with resolved references. It is not
@@ -268,8 +268,9 @@ against the **full original dataset and scorecard**, regardless of later evaluat
 edits. This is a new experiment on each request; holdout data is still needed for an
 independent assessment of generalization.
 
-This change is stacked on phase 7 (PR #98). Review/merge phases 6, 7, then 8;
-no release is required for local contract generation during review.
+The phase 6–8 extensions are included in the published 0.9.0 contract. A new
+contract PR can be bundled locally for consumer generation before release;
+consumers should pin the published version and checksum after publication.
 
 ## Phase 9: imported traces
 
@@ -279,3 +280,15 @@ case-to-trace bindings for offline runs. JWT is accepted throughout; an ingestio
 key optionally authorizes POST /v1/traces only. Replayed runs expose executionMode
 and traceBindings, use one attempt per case and never invoke the target. Judge-based
 metrics still require a judge. Failed or empty final responses become ERROR results.
+
+## Consumer documentation
+
+The [Evalscore repository](https://github.com/antoniovho/avh-evalscore) contains the
+backend and web workspace. Its READMEs describe installation, contract checksum
+pinning, generated server/client code and validation. The frontend documentation
+phase adds `docs/user-guide.md` for the evaluation, prompt, calibration and offline
+trace workflows; review it with the stacked frontend PRs before merging.
+
+Backend package versions and contract versions are independent. Frontend-only
+changes using existing endpoints do not require a contract release. This README
+update changes no OpenAPI schemas, generated artifacts or release metadata.
